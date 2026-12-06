@@ -1,0 +1,93 @@
+[
+  {
+    "id": "sample-1",
+    "isSample": true,
+    "artist": "Pink Floyd",
+    "album": "The Dark Side of the Moon",
+    "year": 1973,
+    "barcode": "5099902987613",
+    "genre": "Progressive Rock · 180g Remaster",
+    "coverUrl": "",
+    "notes": "Inkl. Poster & Aufkleber, zeitloser Klassiker.",
+    "plays": 14,
+    "lastPlayed": "2026-12-06T18:48:02.549Z"
+  },
+  {
+    "id": "sample-2",
+    "isSample": true,
+    "artist": "Pink Floyd",
+    "album": "Wish You Were Here",
+    "year": 1975,
+    "barcode": "5099902988016",
+    "genre": "Progressive Rock",
+    "coverUrl": "",
+    "notes": "Schwarze Schutzhülle, fantastischer Klang.",
+    "plays": 9,
+    "lastPlayed": "2026-12-04T21:48:02.550Z"
+  },
+  {
+    "id": "sample-3",
+    "isSample": true,
+    "artist": "Pink Floyd",
+    "album": "Animals",
+    "year": 1977,
+    "barcode": "0190295663414",
+    "genre": "Progressive Rock",
+    "coverUrl": "",
+    "notes": "Gatefold-Cover mit Battersea Power Station.",
+    "plays": 6,
+    "lastPlayed": "2026-12-01T21:48:02.550Z"
+  },
+  {
+    "id": "sample-4",
+    "isSample": true,
+    "artist": "Daft Punk",
+    "album": "Discovery",
+    "year": 2001,
+    "barcode": "0190296617164",
+    "genre": "French House · Doppel-LP",
+    "coverUrl": "",
+    "notes": "Perfekt für das Wochenende.",
+    "plays": 23,
+    "lastPlayed": "2026-12-06T21:48:18.352Z"
+  },
+  {
+    "id": "sample-5",
+    "isSample": true,
+    "artist": "Daft Punk",
+    "album": "Random Access Memories",
+    "year": 2013,
+    "barcode": "888837168618",
+    "genre": "Electronic / Funk · 180g",
+    "coverUrl": "",
+    "notes": "Audiophile Referenzpressung.",
+    "plays": 12,
+    "lastPlayed": "2026-12-05T21:48:02.550Z"
+  },
+  {
+    "id": "sample-6",
+    "isSample": true,
+    "artist": "Fleetwood Mac",
+    "album": "Rumours",
+    "year": 1977,
+    "barcode": "0081227970949",
+    "genre": "Soft Rock / Pop Rock",
+    "coverUrl": "",
+    "notes": "Original-Pressung aus der Sammlung.",
+    "plays": 11,
+    "lastPlayed": "2026-12-03T21:48:02.550Z"
+  },
+  {
+    "id": "sample-7",
+    "isSample": true,
+    "artist": "Miles Davis",
+    "album": "Kind of Blue",
+    "year": 1959,
+    "barcode": "0886973355213",
+    "genre": "Modal Jazz · Mono/Stereo",
+    "coverUrl": "",
+    "notes": "Beste Platte für späte Abende.",
+    "plays": 15,
+    "lastPlayed": "2026-12-06T09:48:02.550Z"
+  }
+]
