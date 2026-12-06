@@ -1,0 +1,2082 @@
+<!DOCTYPE html>
+<html lang="de" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VinylVault – Deine Schallplatten-Sammlung & Hör-Tracker</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Space Grotesk -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Tone.js für akustisches Scanner-Feedback -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Space Grotesk', 'sans-serif'],
+                    },
+                    colors: {
+                        vinyl: {
+                            950: '#0f1115',
+                            900: '#14171c',
+                            850: '#181b20',
+                            800: '#20242b',
+                            700: '#2d323c',
+                        },
+                        amber: {
+                            400: '#fbbf24',
+                            500: '#f59e0b',
+                            600: '#d97706',
+                        }
+                    },
+                    animation: {
+                        'spin-slow': 'spin 8s linear infinite',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Vinyl-Schallplatten-Rillen-Optik für Cover ohne Bild */
+        .vinyl-disc-bg {
+            background:
+                radial-gradient(circle at center, #f59e0b 0%, #f59e0b 14%, #181b20 15%, #181b20 22%, transparent 23%),
+                repeating-radial-gradient(circle at center, #111317 0px, #111317 2px, #1e222a 3px, #111317 4px);
+        }
+
+        /* Sanfte Einblend-Animation */
+        .fade-in {
+            animation: fadeIn 0.25s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Versteckte Scrollbar für horizontale Navigation */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="bg-vinyl-950 text-zinc-100 font-sans min-h-screen flex flex-col selection:bg-amber-500 selection:text-vinyl-950">
+
+    <!-- ===================================================================== -->
+    <!-- KOPFZEILE MIT CCD-BARCODE-SCANNER-LEISTE & NAVIGATION                 -->
+    <!-- ===================================================================== -->
+    <header class="sticky top-0 z-40 bg-vinyl-950/90 backdrop-blur-md border-b border-zinc-800/80 shadow-xl">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
+            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+
+                <!-- Logo & Sammlungs-Statistik -->
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-full vinyl-disc-bg border border-amber-500/40 flex items-center justify-center shadow-lg shadow-amber-500/10 shrink-0">
+                            <div class="w-2 h-2 rounded-full bg-vinyl-950"></div>
+                        </div>
+                        <div>
+                            <h1 class="font-display text-xl sm:text-2xl font-bold tracking-tight text-white flex items-center gap-2">
+                                Vinyl<span class="text-amber-500">Vault</span>
+                            </h1>
+                            <p class="text-xs text-zinc-400" id="headerStats">0 Platten · 0 Wiedergaben</p>
+                        </div>
+                    </div>
+
+                    <!-- Mobile Aktionen (GitHub Sync, Sound & Backup) -->
+                    <div class="flex items-center gap-2 lg:hidden">
+                        <button onclick="openGithubModal()" id="ghSyncBadgeMobile" title="GitHub Sync Einstellungen" class="px-2.5 py-2 rounded-xl bg-vinyl-850 border border-zinc-800 text-zinc-300 hover:border-amber-500/40 text-xs font-medium flex items-center gap-1.5 transition">
+                            <span id="ghDotMobile" class="w-2 h-2 rounded-full bg-zinc-500"></span>
+                            <i data-lucide="github" class="w-4 h-4"></i>
+                        </button>
+                        <button onclick="toggleSound()" id="soundToggleMobile" title="Scanner-Ton umschalten" class="p-2.5 rounded-xl bg-vinyl-850 border border-zinc-800 text-amber-400 hover:bg-vinyl-800 transition">
+                            <i data-lucide="volume-2" class="w-5 h-5"></i>
+                        </button>
+                        <button onclick="openDataModal()" title="Backup / Export & Import" class="p-2.5 rounded-xl bg-vinyl-850 border border-zinc-800 text-zinc-300 hover:text-white hover:bg-vinyl-800 transition">
+                            <i data-lucide="database" class="w-5 h-5"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- GLOBALES CCD-BARCODE-SCANNER-FELD -->
+                <div class="flex-1 max-w-2xl">
+                    <form id="scannerForm" onsubmit="handleBarcodeScan(event)" class="relative group">
+                        <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                            <i data-lucide="scan-barcode" class="w-5 h-5 text-amber-500 group-focus-within:animate-pulse"></i>
+                        </div>
+                        <input
+                            type="text"
+                            id="globalScannerInput"
+                            autocomplete="off"
+                            placeholder="CCD-Scanner bereit: Barcode/EAN scannen & Enter drücken..."
+                            class="w-full pl-11 pr-32 py-3 bg-vinyl-900 border-2 border-amber-500/40 focus:border-amber-500 rounded-xl text-sm sm:text-base text-white placeholder-zinc-500 focus:outline-none focus:ring-4 focus:ring-amber-500/15 transition-all shadow-inner"
+                        >
+                        <div class="absolute inset-y-0 right-1.5 flex items-center gap-1.5">
+                            <span id="scannerStatusBadge" class="hidden sm:inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium bg-amber-500/15 text-amber-400 border border-amber-500/30">
+                                <span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-ping"></span>
+                                Aktiv
+                            </span>
+                            <button type="submit" class="px-3 py-1.5 bg-amber-500 hover:bg-amber-400 text-vinyl-950 font-semibold text-xs sm:text-sm rounded-lg transition shadow">
+                                Scan
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Desktop Aktionen (GitHub Sync, Scanner-Fokus, Sound & Backup) -->
+                <div class="hidden lg:flex items-center gap-2.5">
+                    <button onclick="openGithubModal()" id="ghSyncBadgeDesktop" title="GitHub Repository Sync konfigurieren" class="px-3.5 py-2.5 rounded-xl bg-vinyl-850 border border-zinc-800 text-zinc-300 hover:text-white hover:border-amber-500/50 text-xs font-medium flex items-center gap-2 transition">
+                        <span id="ghDotDesktop" class="w-2 h-2 rounded-full bg-zinc-500"></span>
+                        <i data-lucide="github" class="w-4 h-4 text-zinc-300"></i>
+                        <span id="ghSyncTextDesktop">GitHub Sync</span>
+                    </button>
+                    <button onclick="focusScanner()" title="Fokus auf Scanner setzen (Taste: /)" class="px-3 py-2.5 rounded-xl bg-vinyl-850 border border-zinc-800 text-zinc-300 hover:text-amber-400 hover:border-amber-500/40 text-xs font-medium flex items-center gap-1.5 transition">
+                        <i data-lucide="crosshair" class="w-4 h-4 text-amber-500"></i>
+                        <span>Scanner</span>
+                    </button>
+                    <button onclick="toggleSound()" id="soundToggleDesktop" title="Scanner-Ton an/aus" class="p-2.5 rounded-xl bg-vinyl-850 border border-zinc-800 text-amber-400 hover:bg-vinyl-800 transition">
+                        <i data-lucide="volume-2" class="w-5 h-5"></i>
+                    </button>
+                    <button onclick="openDataModal()" class="px-3.5 py-2.5 rounded-xl bg-vinyl-850 border border-zinc-800 text-zinc-300 hover:text-white hover:bg-vinyl-800 text-xs font-medium flex items-center gap-1.5 transition">
+                        <i data-lucide="hard-drive-download" class="w-4 h-4 text-amber-500"></i>
+                        <span>Backup</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- NAVIGATION TABS -->
+            <nav class="flex items-center gap-2 mt-4 pt-3 border-t border-zinc-800/70 overflow-x-auto no-scrollbar">
+                <button onclick="switchTab('collection')" id="tab-collection" class="tab-btn flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all whitespace-nowrap bg-amber-500 text-vinyl-950 shadow-md shadow-amber-500/20">
+                    <i data-lucide="disc-3" class="w-4 h-4"></i>
+                    <span>Meine Sammlung</span>
+                    <span id="badgeCollectionCount" class="ml-1 px-2 py-0.5 text-xs rounded-full bg-vinyl-950/20 font-bold">0</span>
+                </button>
+
+                <button onclick="switchTab('leaderboard')" id="tab-leaderboard" class="tab-btn flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all whitespace-nowrap text-zinc-400 hover:text-white hover:bg-vinyl-850">
+                    <i data-lucide="trophy" class="w-4 h-4 text-amber-500"></i>
+                    <span>Meistgehört-Leaderboard</span>
+                </button>
+
+                <button onclick="switchTab('add')" id="tab-add" class="tab-btn flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all whitespace-nowrap text-zinc-400 hover:text-white hover:bg-vinyl-850">
+                    <i data-lucide="plus-circle" class="w-4 h-4 text-amber-500"></i>
+                    <span id="tabAddLabel">Neue Platte hinzufügen</span>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- ===================================================================== -->
+    <!-- TOAST / SCANNER FEEDBACK BANNER (NICHT-BLOCKIEREND)                   -->
+    <!-- ===================================================================== -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-3 max-w-md w-[calc(100%-2.5rem)] pointer-events-none"></div>
+
+    <!-- ===================================================================== -->
+    <!-- HAUPTINHALT                                                           -->
+    <!-- ===================================================================== -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+        <!-- ================================================================= -->
+        <!-- ANSICHT 1: SAMMLUNG (SORTIERT NACH KÜNSTLER A-Z, DANN JAHR)       -->
+        <!-- ================================================================= -->
+        <section id="view-collection" class="fade-in space-y-6">
+
+            <!-- Steuerleiste: Suche, Gruppierung, Info -->
+            <div class="bg-vinyl-900 border border-zinc-800/90 rounded-2xl p-4 sm:p-5 shadow-lg flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <!-- Suchfeld -->
+                <div class="relative flex-1 max-w-md">
+                    <i data-lucide="search" class="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                    <input
+                        type="text"
+                        id="searchInput"
+                        oninput="renderCollection()"
+                        placeholder="Nach Künstler, Album, Jahr, Genre oder Barcode suchen..."
+                        class="w-full pl-10 pr-9 py-2.5 bg-vinyl-950 border border-zinc-800 focus:border-amber-500 rounded-xl text-sm text-white placeholder-zinc-500 focus:outline-none transition"
+                    >
+                    <button id="clearSearchBtn" onclick="clearSearch()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-white">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <!-- Sortier-Hinweis & Ansicht-Optionen -->
+                <div class="flex flex-wrap items-center gap-3">
+                    <div class="flex items-center gap-2 px-3 py-2 rounded-xl bg-vinyl-950 border border-zinc-800/80 text-xs text-zinc-400">
+                        <i data-lucide="arrow-down-a-z" class="w-4 h-4 text-amber-500"></i>
+                        <span>Sortierung: <strong class="text-zinc-200">Künstler (A–Z) → Jahr (älteste zuerst)</strong></span>
+                    </div>
+
+                    <button onclick="toggleGrouping()" id="groupingToggleBtn" class="px-3.5 py-2 rounded-xl bg-vinyl-850 hover:bg-vinyl-800 border border-zinc-700/70 text-xs font-medium text-zinc-200 flex items-center gap-2 transition">
+                        <i data-lucide="layers" class="w-4 h-4 text-amber-500"></i>
+                        <span id="groupingLabel">Nach Künstler gruppiert</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Schnell-Sprungleiste A-Z -->
+            <div id="alphabetJumpBar" class="flex flex-wrap items-center gap-1.5 px-1"></div>
+
+            <!-- Container für die Schallplatten -->
+            <div id="collectionContainer" class="space-y-8"></div>
+
+            <!-- Leer-Zustand -->
+            <div id="emptyCollectionState" class="hidden text-center py-16 px-4 bg-vinyl-900/60 border border-dashed border-zinc-800 rounded-3xl">
+                <div class="w-20 h-20 mx-auto mb-4 rounded-full vinyl-disc-bg border border-amber-500/30 flex items-center justify-center">
+                    <div class="w-4 h-4 rounded-full bg-vinyl-950"></div>
+                </div>
+                <h3 class="font-display text-xl font-bold text-white mb-2">Keine Schallplatten gefunden</h3>
+                <p class="text-zinc-400 text-sm max-w-md mx-auto mb-6">
+                    Deine Sammlung ist aktuell leer oder deine Suchanfrage ergab keinen Treffer. Füge deine erste Vinyl hinzu oder lade Beispieldaten.
+                </p>
+                <div class="flex flex-wrap justify-center gap-3">
+                    <button onclick="switchTab('add')" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-vinyl-950 font-semibold text-sm flex items-center gap-2 transition shadow-lg shadow-amber-500/20">
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                        <span>Erste Platte hinzufügen</span>
+                    </button>
+                    <button onclick="loadSampleData()" class="px-5 py-2.5 rounded-xl bg-vinyl-800 hover:bg-vinyl-700 text-zinc-200 font-medium text-sm border border-zinc-700 transition">
+                        Beispieldaten laden
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- ANSICHT 2: MEISTGEHÖRT-LEADERBOARD                                -->
+        <!-- ================================================================= -->
+        <section id="view-leaderboard" class="hidden fade-in space-y-8">
+
+            <!-- Kopfbereich Leaderboard -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-vinyl-900 border border-zinc-800 rounded-2xl p-5">
+                <div>
+                    <h2 class="font-display text-2xl font-bold text-white flex items-center gap-2.5">
+                        <i data-lucide="trophy" class="w-6 h-6 text-amber-500"></i>
+                        <span>Meistgehörte Schallplatten</span>
+                    </h2>
+                    <p class="text-sm text-zinc-400 mt-1">
+                        Jeder Scan mit deinem CCD-Scanner oder Klick auf „+1 Gehört“ lässt deine Favoriten aufsteigen.
+                    </p>
+                </div>
+                <div class="flex items-center gap-3 bg-vinyl-950 px-4 py-3 rounded-xl border border-zinc-800">
+                    <div class="text-right">
+                        <div class="text-xs text-zinc-400">Gesamte Drehungen</div>
+                        <div class="font-display text-xl font-bold text-amber-400" id="leaderboardTotalPlays">0</div>
+                    </div>
+                    <i data-lucide="disc" class="w-8 h-8 text-amber-500 animate-spin-slow"></i>
+                </div>
+            </div>
+
+            <!-- PODIUM FÜR PLATZ 1, 2 & 3 -->
+            <div id="podiumContainer" class="grid grid-cols-1 md:grid-cols-3 gap-5 items-end pt-2"></div>
+
+            <!-- WEITERE RÄNGE (PLATZ 4+) -->
+            <div class="bg-vinyl-900 border border-zinc-800 rounded-2xl overflow-hidden shadow-xl">
+                <div class="px-5 py-4 border-b border-zinc-800 flex items-center justify-between">
+                    <h3 class="font-semibold text-zinc-200 text-sm uppercase tracking-wider">Komplette Rangliste</h3>
+                    <span class="text-xs text-zinc-400" id="leaderboardCountInfo">0 Einträge</span>
+                </div>
+                <div id="leaderboardListContainer" class="divide-y divide-zinc-800/70"></div>
+            </div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- ANSICHT 3: NEUE PLATTE HINZUFÜGEN / BEARBEITEN                     -->
+        <!-- ================================================================= -->
+        <section id="view-add" class="hidden fade-in max-w-3xl mx-auto">
+            <div class="bg-vinyl-900 border border-zinc-800 rounded-2xl p-6 sm:p-8 shadow-2xl">
+                <div class="flex items-center justify-between pb-5 mb-6 border-b border-zinc-800">
+                    <div>
+                        <h2 id="formTitle" class="font-display text-2xl font-bold text-white">Neue Schallplatte hinzufügen</h2>
+                        <p class="text-sm text-zinc-400 mt-1">Trage die Details ein – die Einsortierung nach Künstler (A–Z) & Jahr erfolgt automatisch.</p>
+                    </div>
+                    <button type="button" onclick="resetFormAndReturn()" class="p-2 rounded-xl text-zinc-400 hover:text-white hover:bg-vinyl-800 transition" title="Abbrechen">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+
+                <form id="recordForm" onsubmit="saveRecord(event)" class="space-y-5">
+                    <input type="hidden" id="recordId">
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                        <!-- Künstler -->
+                        <div>
+                            <label for="artistInput" class="block text-xs font-semibold uppercase tracking-wider text-zinc-300 mb-2">
+                                Künstler / Band <span class="text-amber-500">*</span>
+                            </label>
+                            <input
+                                type="text"
+                                id="artistInput"
+                                required
+                                placeholder="z.B. Pink Floyd"
+                                class="w-full px-4 py-3 bg-vinyl-950 border border-zinc-800 focus:border-amber-500 rounded-xl text-sm text-white placeholder-zinc-600 focus:outline-none transition"
+                            >
+                        </div>
+
+                        <!-- Albumtitel -->
+                        <div>
+                            <label for="albumInput" class="block text-xs font-semibold uppercase tracking-wider text-zinc-300 mb-2">
+                                Albumtitel <span class="text-amber-500">*</span>
+                            </label>
+                            <input
+                                type="text"
+                                id="albumInput"
+                                required
+                                placeholder="z.B. The Dark Side of the Moon"
+                                class="w-full px-4 py-3 bg-vinyl-950 border border-zinc-800 focus:border-amber-500 rounded-xl text-sm text-white placeholder-zinc-600 focus:outline-none transition"
+                            >
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
+                        <!-- Erscheinungsjahr -->
+                        <div>
+                            <label for="yearInput" class="block text-xs font-semibold uppercase tracking-wider text-zinc-300 mb-2">
+                                Erscheinungsjahr <span class="text-amber-500">*</span>
+                            </label>
+                            <input
+                                type="number"
+                                id="yearInput"
+                                required
+                                min="1900"
+                                max="2099"
+                                placeholder="1973"
+                                class="w-full px-4 py-3 bg-vinyl-950 border border-zinc-800 focus:border-amber-500 rounded-xl text-sm text-white placeholder-zinc-600 focus:outline-none transition"
+                            >
+                        </div>
+
+                        <!-- Barcode / EAN -->
+                        <div class="sm:col-span-2">
+                            <label for="barcodeInput" class="block text-xs font-semibold uppercase tracking-wider text-zinc-300 mb-2">
+                                Barcode / EAN (CCD-Scanner-Feld)
+                            </label>
+                            <div class="relative">
+                                <input
+                                    type="text"
+                                    id="barcodeInput"
+                                    placeholder="Hülle hier einscannen oder Nummer eintippen..."
+                                    onkeydown="preventEnterSubmitOnBarcode(event)"
+                                    class="w-full pl-4 pr-11 py-3 bg-vinyl-950 border border-amber-500/40 focus:border-amber-500 rounded-xl text-sm font-mono text-amber-300 placeholder-zinc-600 focus:outline-none transition"
+                                >
+                                <i data-lucide="barcode" class="w-5 h-5 text-amber-500 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                            </div>
+                            <p class="text-[11px] text-zinc-500 mt-1">Tipp: Klicke in dieses Feld und scanne die Rückseite der Schallplatte mit deinem CCD-Scanner.</p>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                        <!-- Genre / Kategorie -->
+                        <div>
+                            <label for="genreInput" class="block text-xs font-semibold uppercase tracking-wider text-zinc-300 mb-2">
+                                Genre / Pressung
+                            </label>
+                            <input
+                                type="text"
+                                id="genreInput"
+                                placeholder="z.B. Progressive Rock, 180g Remaster"
+                                class="w-full px-4 py-3 bg-vinyl-950 border border-zinc-800 focus:border-amber-500 rounded-xl text-sm text-white placeholder-zinc-600 focus:outline-none transition"
+                            >
+                        </div>
+
+                        <!-- Bisherige Wiedergaben (Plays) -->
+                        <div>
+                            <label for="playsInput" class="block text-xs font-semibold uppercase tracking-wider text-zinc-300 mb-2">
+                                Wiedergaben (Plays)
+                            </label>
+                            <input
+                                type="number"
+                                id="playsInput"
+                                min="0"
+                                value="0"
+                                class="w-full px-4 py-3 bg-vinyl-950 border border-zinc-800 focus:border-amber-500 rounded-xl text-sm text-white focus:outline-none transition"
+                            >
+                        </div>
+                    </div>
+
+                    <!-- Cover-Bild-URL + Live-Vorschau -->
+                    <div>
+                        <label for="coverInput" class="block text-xs font-semibold uppercase tracking-wider text-zinc-300 mb-2">
+                            Cover-Bild-URL (Optional)
+                        </label>
+                        <div class="flex items-center gap-4">
+                            <div class="w-16 h-16 rounded-xl overflow-hidden bg-vinyl-950 border border-zinc-800 shrink-0 flex items-center justify-center">
+                                <img id="coverPreviewImg" src="" alt="Vorschau" class="w-full h-full object-cover hidden" onerror="handlePreviewError()">
+                                <div id="coverPreviewFallback" class="w-12 h-12 rounded-full vinyl-disc-bg flex items-center justify-center">
+                                    <div class="w-2.5 h-2.5 rounded-full bg-vinyl-950"></div>
+                                </div>
+                            </div>
+                            <input
+                                type="url"
+                                id="coverInput"
+                                oninput="updateCoverPreview()"
+                                placeholder="https://beispiel.de/album-cover.jpg (leer lassen für Vinyl-Grafik)"
+                                class="flex-1 px-4 py-3 bg-vinyl-950 border border-zinc-800 focus:border-amber-500 rounded-xl text-sm text-white placeholder-zinc-600 focus:outline-none transition"
+                            >
+                        </div>
+                    </div>
+
+                    <!-- Notizen -->
+                    <div>
+                        <label for="notesInput" class="block text-xs font-semibold uppercase tracking-wider text-zinc-300 mb-2">
+                            Persönliche Notizen (Zustand, Farbe des Vinyls, Erinnerungen)
+                        </label>
+                        <textarea
+                            id="notesInput"
+                            rows="2"
+                            placeholder="z.B. Gatefold-Cover, durchsichtiges Bernstein-Vinyl, Flohmarktfund..."
+                            class="w-full px-4 py-3 bg-vinyl-950 border border-zinc-800 focus:border-amber-500 rounded-xl text-sm text-white placeholder-zinc-600 focus:outline-none transition"
+                        ></textarea>
+                    </div>
+
+                    <!-- Formular Buttons -->
+                    <div class="flex flex-wrap items-center justify-end gap-3 pt-4 border-t border-zinc-800">
+                        <button type="button" onclick="resetFormAndReturn()" class="px-5 py-3 rounded-xl bg-vinyl-850 hover:bg-vinyl-800 text-zinc-300 font-medium text-sm transition">
+                            Abbrechen
+                        </button>
+                        <button type="submit" class="px-6 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-vinyl-950 font-bold text-sm flex items-center gap-2 transition shadow-lg shadow-amber-500/20">
+                            <i data-lucide="check" class="w-4 h-4"></i>
+                            <span id="submitBtnText">Platte speichern</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL: GITHUB PAGES SYNC KONFIGURATION                                -->
+    <!-- ===================================================================== -->
+    <div id="githubModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-vinyl-900 border border-zinc-800 rounded-2xl max-w-xl w-full p-6 shadow-2xl fade-in space-y-5 my-8">
+            <div class="flex items-center justify-between pb-3 border-b border-zinc-800">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400">
+                        <i data-lucide="github" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-display text-lg sm:text-xl font-bold text-white">GitHub Repository Sync</h3>
+                        <p class="text-xs text-zinc-400">Speichert deine Sammlung & Scans direkt in deinem Repo</p>
+                    </div>
+                </div>
+                <button onclick="closeGithubModal()" class="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-vinyl-800">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Status-Anzeige im Modal -->
+            <div id="ghModalStatusBox" class="p-3.5 rounded-xl bg-vinyl-950 border border-zinc-800 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5">
+                    <span id="ghModalStatusDot" class="w-2.5 h-2.5 rounded-full bg-zinc-500"></span>
+                    <span id="ghModalStatusText" class="text-xs sm:text-sm font-medium text-zinc-300">Noch nicht mit GitHub verbunden</span>
+                </div>
+                <span id="ghLastSyncTime" class="text-[11px] text-zinc-500"></span>
+            </div>
+
+            <form id="githubConfigForm" onsubmit="saveGithubConfig(event)" class="space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label for="ghOwnerInput" class="block text-xs font-semibold uppercase tracking-wider text-zinc-300 mb-1.5">
+                            GitHub Benutzername <span class="text-amber-500">*</span>
+                        </label>
+                        <input type="text" id="ghOwnerInput" required placeholder="z.B. maxmustermann" class="w-full px-3.5 py-2.5 bg-vinyl-950 border border-zinc-800 focus:border-amber-500 rounded-xl text-sm text-white placeholder-zinc-600 focus:outline-none">
+                    </div>
+
+                    <div>
+                        <label for="ghRepoInput" class="block text-xs font-semibold uppercase tracking-wider text-zinc-300 mb-1.5">
+                            Repository-Name <span class="text-amber-500">*</span>
+                        </label>
+                        <input type="text" id="ghRepoInput" required placeholder="z.B. vinyl-archiv" class="w-full px-3.5 py-2.5 bg-vinyl-950 border border-zinc-800 focus:border-amber-500 rounded-xl text-sm text-white placeholder-zinc-600 focus:outline-none">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label for="ghPathInput" class="block text-xs font-semibold uppercase tracking-wider text-zinc-300 mb-1.5">
+                            Dateipfad im Repo
+                        </label>
+                        <input type="text" id="ghPathInput" value="vinyl-data.json" required placeholder="vinyl-data.json" class="w-full px-3.5 py-2.5 bg-vinyl-950 border border-zinc-800 focus:border-amber-500 rounded-xl text-sm font-mono text-zinc-200 focus:outline-none">
+                    </div>
+
+                    <div>
+                        <label for="ghBranchInput" class="block text-xs font-semibold uppercase tracking-wider text-zinc-300 mb-1.5">
+                            Branch
+                        </label>
+                        <input type="text" id="ghBranchInput" value="main" required placeholder="main" class="w-full px-3.5 py-2.5 bg-vinyl-950 border border-zinc-800 focus:border-amber-500 rounded-xl text-sm font-mono text-zinc-200 focus:outline-none">
+                    </div>
+                </div>
+
+                <div>
+                    <label for="ghTokenInput" class="block text-xs font-semibold uppercase tracking-wider text-zinc-300 mb-1.5">
+                        Personal Access Token (PAT) <span class="text-amber-500">*</span>
+                    </label>
+                    <div class="relative">
+                        <input type="password" id="ghTokenInput" required placeholder="github_pat_... oder ghp_..." class="w-full pl-3.5 pr-10 py-2.5 bg-vinyl-950 border border-zinc-800 focus:border-amber-500 rounded-xl text-sm font-mono text-amber-300 placeholder-zinc-600 focus:outline-none">
+                        <button type="button" onclick="toggleTokenVisibility()" class="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-300" title="Token anzeigen/verbergen">
+                            <i data-lucide="eye" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                    <p class="text-[11px] text-zinc-500 mt-1">
+                        Wird ausschließlich lokal im Browser (<code class="text-zinc-400">localStorage</code>) dieses Geräts gespeichert – niemals im Repository!
+                    </p>
+                </div>
+
+                <!-- Kompakte Schritt-für-Schritt-Hilfe -->
+                <details class="bg-vinyl-950/80 border border-zinc-800/80 rounded-xl p-3.5 text-xs text-zinc-400">
+                    <summary class="font-semibold text-zinc-200 cursor-pointer flex items-center gap-2 select-none">
+                        <i data-lucide="help-circle" class="w-4 h-4 text-amber-500"></i>
+                        <span>Anleitung: So richtest du GitHub Pages + Token in 2 Minuten ein</span>
+                    </summary>
+                    <ol class="list-decimal list-inside space-y-1.5 mt-3 text-zinc-400 leading-relaxed">
+                        <li>Erstelle auf GitHub ein Repository (z. B. <code class="text-zinc-200">vinyl-archiv</code>) und lade diese <code class="text-zinc-200">index.html</code> hoch.</li>
+                        <li>Aktiviere im Repo unter <strong>Settings → Pages</strong> den Branch <code class="text-zinc-200">main</code> (Ordner <code class="text-zinc-200">/root</code>).</li>
+                        <li>Erstelle unter <strong>GitHub Settings → Developer settings → Personal access tokens → Fine-grained tokens</strong> einen Token:
+                            <ul class="list-disc list-inside pl-4 mt-1 text-zinc-500">
+                                <li>Repository access: <em>Only select repositories</em> → dein Vinyl-Repo wählen.</li>
+                                <li>Permissions → Repository permissions → <strong>Contents: Read and write</strong>.</li>
+                            </ul>
+                        </li>
+                        <li>Trage deine Daten oben ein und klicke auf <strong>Speichern & Sync</strong>. Die <code class="text-zinc-200">vinyl-data.json</code> wird automatisch angelegt!</li>
+                    </ol>
+                </details>
+
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-zinc-800">
+                    <button type="button" onclick="disconnectGithub()" class="px-3.5 py-2.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 text-xs font-medium transition">
+                        Verbindung trennen
+                    </button>
+
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="forcePullFromGithub()" id="ghPullBtn" class="px-3.5 py-2.5 rounded-xl bg-vinyl-850 hover:bg-vinyl-800 border border-zinc-700 text-zinc-200 text-xs font-medium flex items-center gap-1.5 transition" title="Daten vom GitHub-Repo herunterladen">
+                            <i data-lucide="cloud-download" class="w-4 h-4 text-amber-400"></i>
+                            <span>Jetzt laden</span>
+                        </button>
+                        <button type="submit" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-vinyl-950 font-bold text-xs sm:text-sm flex items-center gap-1.5 transition shadow-lg shadow-amber-500/20">
+                            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                            <span>Speichern & Sync</span>
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL: DATENVERWALTUNG (JSON EXPORT / IMPORT / BEISPIELDATEN)          -->
+    <!-- ===================================================================== -->
+    <div id="dataModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-vinyl-900 border border-zinc-800 rounded-2xl max-w-lg w-full p-6 shadow-2xl fade-in space-y-5">
+            <div class="flex items-center justify-between pb-3 border-b border-zinc-800">
+                <h3 class="font-display text-xl font-bold text-white flex items-center gap-2">
+                    <i data-lucide="database" class="w-5 h-5 text-amber-500"></i>
+                    <span>Sammlung sichern & verwalten</span>
+                </h3>
+                <button onclick="closeDataModal()" class="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-vinyl-800">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <p class="text-sm text-zinc-400 leading-relaxed">
+                Deine Schallplatten und Wiedergabe-Statistiken werden automatisch lokal in deinem Browser (und optional in deinem GitHub-Repository) gespeichert.
+            </p>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <button onclick="exportCollectionJSON()" class="p-4 rounded-xl bg-vinyl-850 hover:bg-vinyl-800 border border-zinc-700/80 text-left transition group">
+                    <div class="flex items-center gap-2.5 text-amber-400 font-semibold text-sm mb-1">
+                        <i data-lucide="download" class="w-4 h-4 group-hover:translate-y-0.5 transition"></i>
+                        <span>JSON Exportieren</span>
+                    </div>
+                    <p class="text-xs text-zinc-400">Komplette Sammlung als Datei herunterladen.</p>
+                </button>
+
+                <label class="p-4 rounded-xl bg-vinyl-850 hover:bg-vinyl-800 border border-zinc-700/80 text-left transition cursor-pointer group">
+                    <div class="flex items-center gap-2.5 text-emerald-400 font-semibold text-sm mb-1">
+                        <i data-lucide="upload" class="w-4 h-4 group-hover:-translate-y-0.5 transition"></i>
+                        <span>JSON Importieren</span>
+                    </div>
+                    <p class="text-xs text-zinc-400">Backup-Datei wiederherstellen.</p>
+                    <input type="file" id="importFileInput" accept=".json" onchange="importCollectionJSON(event)" class="hidden">
+                </label>
+            </div>
+
+            <div class="pt-4 border-t border-zinc-800 space-y-3">
+                <div class="text-xs font-semibold uppercase tracking-wider text-zinc-500">Schnellaktionen & Beispieldaten</div>
+                <div class="flex flex-wrap gap-2.5">
+                    <button onclick="loadSampleData(); closeDataModal();" class="px-3.5 py-2 rounded-xl bg-vinyl-850 hover:bg-vinyl-800 border border-zinc-700 text-xs font-medium text-zinc-200 transition">
+                        Beispieldaten wiederherstellen
+                    </button>
+                    <button onclick="removeSampleData(); closeDataModal();" class="px-3.5 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-xs font-medium text-rose-400 transition">
+                        Nur Beispieldaten löschen
+                    </button>
+                    <button onclick="confirmClearAll()" class="px-3.5 py-2 rounded-xl bg-red-600/15 hover:bg-red-600/25 border border-red-500/30 text-xs font-medium text-red-400 transition">
+                        Alles zurücksetzen
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- BESTÄTIGUNGS-DIALOG (STATT WINDOW.CONFIRM / ALERT)                    -->
+    <!-- ===================================================================== -->
+    <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-vinyl-900 border border-zinc-800 rounded-2xl max-w-md w-full p-6 shadow-2xl fade-in space-y-4">
+            <div class="flex items-center gap-3 text-amber-500">
+                <i data-lucide="alert-triangle" class="w-6 h-6 shrink-0"></i>
+                <h3 id="confirmTitle" class="font-display text-lg font-bold text-white">Bist du sicher?</h3>
+            </div>
+            <p id="confirmMessage" class="text-sm text-zinc-400"></p>
+            <div class="flex justify-end gap-3 pt-2">
+                <button onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl bg-vinyl-850 hover:bg-vinyl-800 text-zinc-300 text-sm font-medium transition">
+                    Abbrechen
+                </button>
+                <button id="confirmActionBtn" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-semibold transition">
+                    Bestätigen
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- JAVASCRIPT LOGIK                                                      -->
+    <!-- ===================================================================== -->
+    <script>
+        // =====================================================================
+        // 1. ZUSTAND & KONSTANTEN
+        // =====================================================================
+        const STORAGE_KEY = 'vinylvault_collection_v1';
+        const SETTINGS_KEY = 'vinylvault_settings_v1';
+        const GITHUB_CONFIG_KEY = 'vinylvault_github_config_v1';
+
+        let records = [];
+        let settings = {
+            soundEnabled: true,
+            groupByArtist: true
+        };
+        let githubConfig = {
+            owner: '',
+            repo: '',
+            path: 'vinyl-data.json',
+            branch: 'main',
+            token: ''
+        };
+        let githubFileSha = null;
+        let syncDebounceTimer = null;
+        let isSyncing = false;
+        let currentTab = 'collection';
+        let pendingConfirmCallback = null;
+
+        // Realistische Beispiel-Schallplatten für den ersten Start
+        const SAMPLE_RECORDS = [
+            {
+                id: 'sample-1',
+                isSample: true,
+                artist: 'Pink Floyd',
+                album: 'The Dark Side of the Moon',
+                year: 1973,
+                barcode: '5099902987613',
+                genre: 'Progressive Rock · 180g Remaster',
+                coverUrl: '',
+                notes: 'Inkl. Poster & Aufkleber, zeitloser Klassiker.',
+                plays: 14,
+                lastPlayed: new Date(Date.now() - 1000 * 60 * 60 * 3).toISOString()
+            },
+            {
+                id: 'sample-2',
+                isSample: true,
+                artist: 'Pink Floyd',
+                album: 'Wish You Were Here',
+                year: 1975,
+                barcode: '5099902988016',
+                genre: 'Progressive Rock',
+                coverUrl: '',
+                notes: 'Schwarze Schutzhülle, fantastischer Klang.',
+                plays: 9,
+                lastPlayed: new Date(Date.now() - 1000 * 60 * 60 * 48).toISOString()
+            },
+            {
+                id: 'sample-3',
+                isSample: true,
+                artist: 'Pink Floyd',
+                album: 'Animals',
+                year: 1977,
+                barcode: '0190295663414',
+                genre: 'Progressive Rock',
+                coverUrl: '',
+                notes: 'Gatefold-Cover mit Battersea Power Station.',
+                plays: 6,
+                lastPlayed: new Date(Date.now() - 1000 * 60 * 60 * 120).toISOString()
+            },
+            {
+                id: 'sample-4',
+                isSample: true,
+                artist: 'Daft Punk',
+                album: 'Discovery',
+                year: 2001,
+                barcode: '0190296617164',
+                genre: 'French House · Doppel-LP',
+                coverUrl: '',
+                notes: 'Perfekt für das Wochenende.',
+                plays: 18,
+                lastPlayed: new Date(Date.now() - 1000 * 60 * 45).toISOString()
+            },
+            {
+                id: 'sample-5',
+                isSample: true,
+                artist: 'Daft Punk',
+                album: 'Random Access Memories',
+                year: 2013,
+                barcode: '888837168618',
+                genre: 'Electronic / Funk · 180g',
+                coverUrl: '',
+                notes: 'Audiophile Referenzpressung.',
+                plays: 12,
+                lastPlayed: new Date(Date.now() - 1000 * 60 * 60 * 24).toISOString()
+            },
+            {
+                id: 'sample-6',
+                isSample: true,
+                artist: 'Fleetwood Mac',
+                album: 'Rumours',
+                year: 1977,
+                barcode: '0081227970949',
+                genre: 'Soft Rock / Pop Rock',
+                coverUrl: '',
+                notes: 'Original-Pressung aus der Sammlung.',
+                plays: 11,
+                lastPlayed: new Date(Date.now() - 1000 * 60 * 60 * 72).toISOString()
+            },
+            {
+                id: 'sample-7',
+                isSample: true,
+                artist: 'Miles Davis',
+                album: 'Kind of Blue',
+                year: 1959,
+                barcode: '0886973355213',
+                genre: 'Modal Jazz · Mono/Stereo',
+                coverUrl: '',
+                notes: 'Beste Platte für späte Abende.',
+                plays: 15,
+                lastPlayed: new Date(Date.now() - 1000 * 60 * 60 * 12).toISOString()
+            }
+        ];
+
+        // =====================================================================
+        // 2. INITIALISIERUNG
+        // =====================================================================
+        window.onload = async function () {
+            loadState();
+            lucide.createIcons();
+            updateSoundIcons();
+            updateGroupingUI();
+            updateGithubStatusUI('idle');
+            renderAll();
+
+            // Scanner-Input direkt fokussieren für sofortige Einsatzbereitschaft
+            focusScanner();
+
+            // Falls GitHub-Sync konfiguriert ist, beim Start automatisch neueste Daten aus dem Repo laden
+            if (isGithubConfigured()) {
+                await pullFromGithub(true);
+            }
+
+            // Tastaturkürzel: "/" fokussiert den Scanner, wenn man nicht gerade tippt
+            document.addEventListener('keydown', (e) => {
+                if (e.key === '/' && !['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) {
+                    e.preventDefault();
+                    focusScanner();
+                }
+            });
+        };
+
+        function loadState() {
+            try {
+                const savedSettings = localStorage.getItem(SETTINGS_KEY);
+                if (savedSettings) {
+                    settings = { ...settings, ...JSON.parse(savedSettings) };
+                }
+
+                const savedGh = localStorage.getItem(GITHUB_CONFIG_KEY);
+                if (savedGh) {
+                    githubConfig = { ...githubConfig, ...JSON.parse(savedGh) };
+                }
+
+                const savedData = localStorage.getItem(STORAGE_KEY);
+                if (savedData !== null) {
+                    records = JSON.parse(savedData);
+                } else {
+                    // Erster Besuch: Beispieldaten laden
+                    records = JSON.parse(JSON.stringify(SAMPLE_RECORDS));
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+                }
+            } catch (err) {
+                console.error('Fehler beim Laden aus localStorage:', err);
+                records = [];
+            }
+        }
+
+        function saveState(triggerCloudSync = true) {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+                localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+            } catch (err) {
+                showToast('Fehler beim Speichern im Browser-Speicher.', 'error');
+            }
+
+            if (triggerCloudSync && isGithubConfigured()) {
+                scheduleGithubPush();
+            }
+        }
+
+        // =====================================================================
+        // 2B. GITHUB REPOSITORY SYNC (REST API V3)
+        // =====================================================================
+        function isGithubConfigured() {
+            return Boolean(
+                githubConfig &&
+                githubConfig.owner.trim() &&
+                githubConfig.repo.trim() &&
+                githubConfig.path.trim() &&
+                githubConfig.token.trim()
+            );
+        }
+
+        // UTF-8-sichere Base64-Kodierung (wichtig für deutsche Umlaute ä, ö, ü, ß)
+        function utf8ToBase64(str) {
+            const bytes = new TextEncoder().encode(str);
+            let binary = '';
+            for (let i = 0; i < bytes.byteLength; i++) {
+                binary += String.fromCharCode(bytes[i]);
+            }
+            return btoa(binary);
+        }
+
+        function base64ToUtf8(base64) {
+            const cleanBase64 = base64.replace(/\s+/g, '');
+            const binary = atob(cleanBase64);
+            const bytes = new Uint8Array(binary.length);
+            for (let i = 0; i < binary.length; i++) {
+                bytes[i] = binary.charCodeAt(i);
+            }
+            return new TextDecoder().decode(bytes);
+        }
+
+        function openGithubModal() {
+            document.getElementById('ghOwnerInput').value = githubConfig.owner || '';
+            document.getElementById('ghRepoInput').value = githubConfig.repo || '';
+            document.getElementById('ghPathInput').value = githubConfig.path || 'vinyl-data.json';
+            document.getElementById('ghBranchInput').value = githubConfig.branch || 'main';
+            document.getElementById('ghTokenInput').value = githubConfig.token || '';
+            document.getElementById('githubModal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeGithubModal() {
+            document.getElementById('githubModal').classList.add('hidden');
+            focusScanner();
+        }
+
+        function toggleTokenVisibility() {
+            const input = document.getElementById('ghTokenInput');
+            input.type = input.type === 'password' ? 'text' : 'password';
+        }
+
+        async function saveGithubConfig(event) {
+            event.preventDefault();
+            githubConfig = {
+                owner: document.getElementById('ghOwnerInput').value.trim(),
+                repo: document.getElementById('ghRepoInput').value.trim(),
+                path: document.getElementById('ghPathInput').value.trim().replace(/^\/+/, '') || 'vinyl-data.json',
+                branch: document.getElementById('ghBranchInput').value.trim() || 'main',
+                token: document.getElementById('ghTokenInput').value.trim()
+            };
+            githubFileSha = null;
+            localStorage.setItem(GITHUB_CONFIG_KEY, JSON.stringify(githubConfig));
+
+            // Prüfen, ob im Repo schon eine Datei existiert: wenn ja laden, sonst aktuelle Sammlung hochladen
+            const pulled = await pullFromGithub(false, true);
+            if (!pulled) {
+                await pushToGithub(false);
+            }
+            closeGithubModal();
+        }
+
+        function disconnectGithub() {
+            githubConfig = { owner: '', repo: '', path: 'vinyl-data.json', branch: 'main', token: '' };
+            githubFileSha = null;
+            localStorage.removeItem(GITHUB_CONFIG_KEY);
+            updateGithubStatusUI('disconnected');
+            closeGithubModal();
+            showToast('GitHub-Verbindung getrennt. Daten werden nur noch lokal gespeichert.', 'info');
+        }
+
+        async function forcePullFromGithub() {
+            if (!isGithubConfigured()) {
+                showToast('Bitte fülle zuerst alle Pflichtfelder aus.', 'warning');
+                return;
+            }
+            await pullFromGithub(false, false);
+        }
+
+        function scheduleGithubPush() {
+            updateGithubStatusUI('syncing');
+            clearTimeout(syncDebounceTimer);
+            // 1,2 Sekunden warten, damit schnelle Mehrfach-Scans gebündelt in einem Commit gespeichert werden
+            syncDebounceTimer = setTimeout(() => {
+                pushToGithub(true);
+            }, 1200);
+        }
+
+        async function pullFromGithub(silent = false, createIfMissing = false) {
+            if (!isGithubConfigured()) return false;
+            updateGithubStatusUI('syncing');
+
+            const { owner, repo, path, branch, token } = githubConfig;
+            const apiUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${path.split('/').map(encodeURIComponent).join('/')}?ref=${encodeURIComponent(branch)}&_t=${Date.now()}`;
+
+            try {
+                const response = await fetch(apiUrl, {
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Accept': 'application/vnd.github+json',
+                        'X-GitHub-Api-Version': '2022-11-28'
+                    }
+                });
+
+                if (response.status === 404) {
+                    githubFileSha = null;
+                    if (createIfMissing) {
+                        return false;
+                    }
+                    updateGithubStatusUI('connected');
+                    if (!silent) {
+                        showToast(`Datei „${path}“ existiert noch nicht im Repo – wird beim nächsten Speichern angelegt.`, 'info');
+                    }
+                    return false;
+                }
+
+                if (!response.ok) {
+                    const errData = await response.json().catch(() => ({}));
+                    throw new Error(errData.message || `HTTP ${response.status}`);
+                }
+
+                const data = await response.json();
+                githubFileSha = data.sha;
+
+                if (data.content) {
+                    const decodedText = base64ToUtf8(data.content);
+                    const parsed = JSON.parse(decodedText);
+                    if (Array.isArray(parsed)) {
+                        records = parsed;
+                        localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+                        renderAll();
+                    }
+                }
+
+                updateGithubStatusUI('connected');
+                if (!silent) {
+                    showToast(`Sammlung erfolgreich aus GitHub (${owner}/${repo}) geladen!`, 'success');
+                }
+                return true;
+            } catch (err) {
+                console.error('GitHub Pull Fehler:', err);
+                updateGithubStatusUI('error', err.message);
+                if (!silent) {
+                    showToast(`GitHub-Sync Fehler: ${escapeHtml(err.message)}`, 'error');
+                }
+                return false;
+            }
+        }
+
+        async function pushToGithub(silent = true) {
+            if (!isGithubConfigured() || isSyncing) return;
+            isSyncing = true;
+            updateGithubStatusUI('syncing');
+
+            const { owner, repo, path, branch, token } = githubConfig;
+            const apiUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${path.split('/').map(encodeURIComponent).join('/')}`;
+
+            try {
+                if (!githubFileSha) {
+                    const checkRes = await fetch(`${apiUrl}?ref=${encodeURIComponent(branch)}&_t=${Date.now()}`, {
+                        headers: {
+                            'Authorization': `Bearer ${token}`,
+                            'Accept': 'application/vnd.github+json'
+                        }
+                    });
+                    if (checkRes.ok) {
+                        const checkData = await checkRes.json();
+                        githubFileSha = checkData.sha;
+                    }
+                }
+
+                const jsonContent = JSON.stringify(records, null, 2);
+                const payload = {
+                    message: `VinylVault Update (${records.length} Platten)`,
+                    content: utf8ToBase64(jsonContent),
+                    branch: branch
+                };
+                if (githubFileSha) {
+                    payload.sha = githubFileSha;
+                }
+
+                const putRes = await fetch(apiUrl, {
+                    method: 'PUT',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Accept': 'application/vnd.github+json',
+                        'Content-Type': 'application/json',
+                        'X-GitHub-Api-Version': '2022-11-28'
+                    },
+                    body: JSON.stringify(payload)
+                });
+
+                if (putRes.status === 409) {
+                    githubFileSha = null;
+                    isSyncing = false;
+                    return await pushToGithub(silent);
+                }
+
+                if (!putRes.ok) {
+                    const errData = await putRes.json().catch(() => ({}));
+                    throw new Error(errData.message || `HTTP ${putRes.status}`);
+                }
+
+                const result = await putRes.json();
+                if (result.content && result.content.sha) {
+                    githubFileSha = result.content.sha;
+                }
+
+                updateGithubStatusUI('connected');
+                if (!silent) {
+                    showToast(`Erfolgreich im GitHub-Repository (${owner}/${repo}) gespeichert!`, 'success');
+                }
+            } catch (err) {
+                console.error('GitHub Push Fehler:', err);
+                updateGithubStatusUI('error', err.message);
+                showToast(`GitHub-Speicherfehler: ${escapeHtml(err.message)}`, 'error');
+            } finally {
+                isSyncing = false;
+            }
+        }
+
+        function updateGithubStatusUI(state, errorMsg = '') {
+            const dotDesktop = document.getElementById('ghDotDesktop');
+            const textDesktop = document.getElementById('ghSyncTextDesktop');
+            const dotMobile = document.getElementById('ghDotMobile');
+            const modalDot = document.getElementById('ghModalStatusDot');
+            const modalText = document.getElementById('ghModalStatusText');
+            const lastSyncEl = document.getElementById('ghLastSyncTime');
+
+            const nowTime = new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+
+            if (!isGithubConfigured() || state === 'disconnected') {
+                if (dotDesktop) dotDesktop.className = 'w-2 h-2 rounded-full bg-zinc-500';
+                if (textDesktop) textDesktop.textContent = 'GitHub Sync';
+                if (dotMobile) dotMobile.className = 'w-2 h-2 rounded-full bg-zinc-500';
+                if (modalDot) modalDot.className = 'w-2.5 h-2.5 rounded-full bg-zinc-500';
+                if (modalText) modalText.textContent = 'Nur lokal gespeichert (nicht verbunden)';
+                return;
+            }
+
+            if (state === 'syncing') {
+                if (dotDesktop) dotDesktop.className = 'w-2 h-2 rounded-full bg-amber-400 animate-ping';
+                if (textDesktop) textDesktop.textContent = 'Speichert...';
+                if (dotMobile) dotMobile.className = 'w-2 h-2 rounded-full bg-amber-400 animate-ping';
+                if (modalDot) modalDot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse';
+                if (modalText) modalText.textContent = 'Synchronisiere mit GitHub...';
+            } else if (state === 'error') {
+                if (dotDesktop) dotDesktop.className = 'w-2 h-2 rounded-full bg-rose-500';
+                if (textDesktop) textDesktop.textContent = 'Sync-Fehler';
+                if (dotMobile) dotMobile.className = 'w-2 h-2 rounded-full bg-rose-500';
+                if (modalDot) modalDot.className = 'w-2.5 h-2.5 rounded-full bg-rose-500';
+                if (modalText) modalText.textContent = `Fehler: ${errorMsg || 'Verbindung fehlgeschlagen'}`;
+            } else {
+                if (dotDesktop) dotDesktop.className = 'w-2 h-2 rounded-full bg-emerald-400';
+                if (textDesktop) textDesktop.textContent = 'GitHub Sync ✓';
+                if (dotMobile) dotMobile.className = 'w-2 h-2 rounded-full bg-emerald-400';
+                if (modalDot) modalDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400';
+                if (modalText) modalText.textContent = `Verbunden mit ${githubConfig.owner}/${githubConfig.repo}`;
+                if (lastSyncEl) lastSyncEl.textContent = `Stand: ${nowTime} Uhr`;
+            }
+        }
+
+        // =====================================================================
+        // 3. SORTIERUNGSLOGIK (STRIKT: KÜNSTLER A-Z, DANN JAHR AUFSTEIGEND)
+        // =====================================================================
+        function getSortedCollection(list = records) {
+            return [...list].sort((a, b) => {
+                const artistCompare = a.artist.trim().localeCompare(b.artist.trim(), 'de', { sensitivity: 'base' });
+                if (artistCompare !== 0) {
+                    return artistCompare;
+                }
+                const yearA = parseInt(a.year, 10) || 0;
+                const yearB = parseInt(b.year, 10) || 0;
+                if (yearA !== yearB) {
+                    return yearA - yearB;
+                }
+                return a.album.trim().localeCompare(b.album.trim(), 'de', { sensitivity: 'base' });
+            });
+        }
+
+        // =====================================================================
+        // 4. CCD-BARCODE-SCANNER LOGIK & AKUSTISCHES FEEDBACK
+        // =====================================================================
+        function focusScanner() {
+            const input = document.getElementById('globalScannerInput');
+            if (input) {
+                input.focus();
+                input.select();
+            }
+        }
+
+        function handleBarcodeScan(event) {
+            event.preventDefault();
+            const input = document.getElementById('globalScannerInput');
+            const rawCode = input.value.trim();
+
+            if (!rawCode) {
+                focusScanner();
+                return;
+            }
+
+            const normalizedScan = rawCode.replace(/\s+/g, '');
+            const matchedRecord = records.find(r => {
+                if (!r.barcode) return false;
+                const dbCode = r.barcode.trim().replace(/\s+/g, '');
+                return dbCode === normalizedScan || dbCode.replace(/^0+/, '') === normalizedScan.replace(/^0+/, '');
+            });
+
+            if (matchedRecord) {
+                incrementPlayCount(matchedRecord.id, true);
+                playScannerSound('success');
+            } else {
+                playScannerSound('notfound');
+                showUnknownBarcodeToast(normalizedScan);
+            }
+
+            input.value = '';
+            input.focus();
+        }
+
+        function incrementPlayCount(id, viaScanner = false) {
+            const idx = records.findIndex(r => r.id === id);
+            if (idx === -1) return;
+
+            records[idx].plays = (parseInt(records[idx].plays, 10) || 0) + 1;
+            records[idx].lastPlayed = new Date().toISOString();
+            saveState();
+            renderAll();
+
+            const rec = records[idx];
+            const prefix = viaScanner ? '📀 Scan erkannt!' : '🎵 Wiedergabe gezählt!';
+            showToast(
+                `${prefix} <strong>${escapeHtml(rec.artist)} – ${escapeHtml(rec.album)}</strong> (${rec.year}) steht jetzt bei <strong>${rec.plays}× gehört</strong>.`,
+                'success'
+            );
+        }
+
+        function updatePlayCountManually(id, delta) {
+            const idx = records.findIndex(r => r.id === id);
+            if (idx === -1) return;
+
+            const current = parseInt(records[idx].plays, 10) || 0;
+            const next = Math.max(0, current + delta);
+            records[idx].plays = next;
+            if (delta > 0) {
+                records[idx].lastPlayed = new Date().toISOString();
+            }
+            saveState();
+            renderAll();
+        }
+
+        function resetSinglePlayCount(id) {
+            const rec = records.find(r => r.id === id);
+            if (!rec) return;
+
+            openConfirmModal(
+                'Wiedergaben zurücksetzen?',
+                `Möchtest du den Zähler für „${rec.artist} – ${rec.album}“ wirklich auf 0 setzen?`,
+                () => {
+                    rec.plays = 0;
+                    rec.lastPlayed = null;
+                    saveState();
+                    renderAll();
+                    showToast('Wiedergabe-Zähler auf 0 gesetzt.', 'info');
+                }
+            );
+        }
+
+        function playScannerSound(type) {
+            if (!settings.soundEnabled || typeof Tone === 'undefined') return;
+            try {
+                if (Tone.context.state !== 'running') {
+                    Tone.start();
+                }
+                const synth = new Tone.Synth({
+                    oscillator: { type: 'triangle' },
+                    envelope: { attack: 0.005, decay: 0.1, sustain: 0.05, release: 0.1 }
+                }).toDestination();
+
+                const now = Tone.now();
+                if (type === 'success') {
+                    synth.triggerAttackRelease('A5', '16n', now);
+                    synth.triggerAttackRelease('E6', '16n', now + 0.09);
+                } else {
+                    synth.triggerAttackRelease('E4', '16n', now);
+                    synth.triggerAttackRelease('C4', '8n', now + 0.1);
+                }
+            } catch (e) {
+                // Audio-Fehler stillschweigend ignorieren
+            }
+        }
+
+        function toggleSound() {
+            settings.soundEnabled = !settings.soundEnabled;
+            saveState();
+            updateSoundIcons();
+            showToast(settings.soundEnabled ? 'Scanner-Ton aktiviert' : 'Scanner-Ton stummgeschaltet', 'info');
+        }
+
+        function updateSoundIcons() {
+            const iconName = settings.soundEnabled ? 'volume-2' : 'volume-x';
+            const colorClass = settings.soundEnabled ? 'text-amber-400' : 'text-zinc-500';
+
+            ['soundToggleDesktop', 'soundToggleMobile'].forEach(btnId => {
+                const btn = document.getElementById(btnId);
+                if (btn) {
+                    btn.className = btn.className.replace(/text-(amber-400|zinc-500)/g, '') + ' ' + colorClass;
+                    btn.innerHTML = `<i data-lucide="${iconName}" class="w-5 h-5"></i>`;
+                }
+            });
+            lucide.createIcons();
+        }
+
+        // =====================================================================
+        // 5. RENDERING: GESAMT, SAMMLUNG & LEADERBOARD
+        // =====================================================================
+        function renderAll() {
+            updateHeaderStats();
+            renderCollection();
+            renderLeaderboard();
+            lucide.createIcons();
+        }
+
+        function updateHeaderStats() {
+            const totalRecords = records.length;
+            const totalPlays = records.reduce((sum, r) => sum + (parseInt(r.plays, 10) || 0), 0);
+
+            document.getElementById('headerStats').textContent =
+                `${totalRecords} ${totalRecords === 1 ? 'Platte' : 'Platten'} · ${totalPlays} ${totalPlays === 1 ? 'Wiedergabe' : 'Wiedergaben'}`;
+            document.getElementById('badgeCollectionCount').textContent = totalRecords;
+            document.getElementById('leaderboardTotalPlays').textContent = totalPlays;
+        }
+
+        function toggleGrouping() {
+            settings.groupByArtist = !settings.groupByArtist;
+            saveState();
+            updateGroupingUI();
+            renderCollection();
+            lucide.createIcons();
+        }
+
+        function updateGroupingUI() {
+            const label = document.getElementById('groupingLabel');
+            if (label) {
+                label.textContent = settings.groupByArtist ? 'Nach Künstler gruppiert' : 'Kompakte Gesamtliste';
+            }
+        }
+
+        function clearSearch() {
+            const searchInput = document.getElementById('searchInput');
+            searchInput.value = '';
+            renderCollection();
+            lucide.createIcons();
+        }
+
+        function renderCollection() {
+            const query = document.getElementById('searchInput').value.trim().toLowerCase();
+            const clearBtn = document.getElementById('clearSearchBtn');
+            clearBtn.classList.toggle('hidden', query.length === 0);
+
+            const sorted = getSortedCollection(records);
+
+            const filtered = sorted.filter(rec => {
+                if (!query) return true;
+                return (
+                    rec.artist.toLowerCase().includes(query) ||
+                    rec.album.toLowerCase().includes(query) ||
+                    String(rec.year).includes(query) ||
+                    (rec.genre && rec.genre.toLowerCase().includes(query)) ||
+                    (rec.barcode && rec.barcode.toLowerCase().includes(query)) ||
+                    (rec.notes && rec.notes.toLowerCase().includes(query))
+                );
+            });
+
+            const container = document.getElementById('collectionContainer');
+            const emptyState = document.getElementById('emptyCollectionState');
+            const jumpBar = document.getElementById('alphabetJumpBar');
+
+            if (filtered.length === 0) {
+                container.innerHTML = '';
+                jumpBar.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                lucide.createIcons();
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+
+            const availableLetters = new Set();
+            filtered.forEach(rec => {
+                const firstChar = rec.artist.trim().charAt(0).toUpperCase();
+                availableLetters.add(/[A-ZÄÖÜ]/.test(firstChar) ? firstChar : '#');
+            });
+
+            const sortedLetters = Array.from(availableLetters).sort((a, b) => a.localeCompare(b, 'de'));
+            jumpBar.innerHTML = sortedLetters.map(letter => `
+                <button onclick="scrollToLetter('${letter}')" class="w-7 h-7 rounded-lg bg-vinyl-900 hover:bg-amber-500 text-zinc-400 hover:text-vinyl-950 border border-zinc-800 text-xs font-bold transition flex items-center justify-center">
+                    ${letter}
+                </button>
+            `).join('');
+
+            if (settings.groupByArtist) {
+                const groups = [];
+                const groupMap = new Map();
+
+                filtered.forEach(rec => {
+                    const key = rec.artist.trim();
+                    if (!groupMap.has(key)) {
+                        const groupObj = { artist: key, items: [] };
+                        groupMap.set(key, groupObj);
+                        groups.push(groupObj);
+                    }
+                    groupMap.get(key).items.push(rec);
+                });
+
+                const seenLetters = new Set();
+                container.innerHTML = groups.map(group => {
+                    const firstChar = group.artist.charAt(0).toUpperCase();
+                    const letterKey = /[A-ZÄÖÜ]/.test(firstChar) ? firstChar : '#';
+                    let letterAnchor = '';
+                    if (!seenLetters.has(letterKey)) {
+                        seenLetters.add(letterKey);
+                        letterAnchor = `id="letter-${letterKey}"`;
+                    }
+
+                    return `
+                        <div ${letterAnchor} class="scroll-mt-36 space-y-3">
+                            <div class="flex items-center justify-between border-b border-zinc-800/90 pb-2">
+                                <div class="flex items-center gap-3">
+                                    <span class="w-8 h-8 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-400 font-display font-bold text-sm flex items-center justify-center">
+                                        ${escapeHtml(letterKey)}
+                                    </span>
+                                    <h3 class="font-display text-lg sm:text-xl font-bold text-white">
+                                        ${escapeHtml(group.artist)}
+                                    </h3>
+                                </div>
+                                <span class="text-xs text-zinc-500 font-medium">
+                                    ${group.items.length} ${group.items.length === 1 ? 'Album' : 'Alben'} (chronologisch)
+                                </span>
+                            </div>
+
+                            <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                                ${group.items.map(rec => createRecordCardHTML(rec)).join('')}
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            } else {
+                const seenLetters = new Set();
+                container.innerHTML = `
+                    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                        ${filtered.map(rec => {
+                            const firstChar = rec.artist.trim().charAt(0).toUpperCase();
+                            const letterKey = /[A-ZÄÖÜ]/.test(firstChar) ? firstChar : '#';
+                            let anchor = '';
+                            if (!seenLetters.has(letterKey)) {
+                                seenLetters.add(letterKey);
+                                anchor = `id="letter-${letterKey}"`;
+                            }
+                            return `<div ${anchor} class="scroll-mt-36">${createRecordCardHTML(rec)}</div>`;
+                        }).join('')}
+                    </div>
+                `;
+            }
+
+            lucide.createIcons();
+        }
+
+        function scrollToLetter(letter) {
+            const el = document.getElementById(`letter-${letter}`);
+            if (el) {
+                el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        }
+
+        function createRecordCardHTML(rec) {
+            const plays = parseInt(rec.plays, 10) || 0;
+            const lastPlayedText = rec.lastPlayed ? formatRelativeDate(rec.lastPlayed) : 'Noch nie gehört';
+
+            return `
+                <article class="bg-vinyl-900 hover:bg-vinyl-850/90 border border-zinc-800/90 hover:border-amber-500/40 rounded-2xl p-4 transition-all duration-200 flex flex-col justify-between shadow-md group">
+                    <div class="flex gap-4">
+                        <!-- Cover oder Schallplatten-Grafik -->
+                        <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-xl overflow-hidden bg-vinyl-950 border border-zinc-800 shrink-0 relative flex items-center justify-center shadow-inner">
+                            ${rec.coverUrl ? `
+                                <img
+                                    src="${escapeHtml(rec.coverUrl)}"
+                                    alt="${escapeHtml(rec.album)}"
+                                    class="w-full h-full object-cover"
+                                    onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+                                >
+                                <div class="hidden w-16 h-16 rounded-full vinyl-disc-bg items-center justify-center group-hover:rotate-45 transition-transform duration-500">
+                                    <div class="w-3 h-3 rounded-full bg-vinyl-950"></div>
+                                </div>
+                            ` : `
+                                <div class="w-16 h-16 sm:w-18 sm:h-18 rounded-full vinyl-disc-bg flex items-center justify-center group-hover:rotate-45 transition-transform duration-500 shadow-lg">
+                                    <div class="w-3 h-3 rounded-full bg-vinyl-950"></div>
+                                </div>
+                            `}
+                            <span class="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-md bg-black/80 backdrop-blur-sm text-amber-400 font-mono text-[11px] font-bold border border-amber-500/30">
+                                ${escapeHtml(String(rec.year))}
+                            </span>
+                        </div>
+
+                        <!-- Metadaten -->
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-start justify-between gap-2">
+                                <p class="text-xs font-semibold text-amber-400 truncate">
+                                    ${escapeHtml(rec.artist)}
+                                </p>
+                                ${rec.isSample ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-400 shrink-0">Beispiel</span>` : ''}
+                            </div>
+                            <h4 class="font-display font-bold text-base text-white leading-snug line-clamp-2 mt-0.5" title="${escapeHtml(rec.album)}">
+                                ${escapeHtml(rec.album)}
+                            </h4>
+
+                            ${rec.genre ? `
+                                <p class="text-xs text-zinc-400 truncate mt-1">${escapeHtml(rec.genre)}</p>
+                            ` : ''}
+
+                            ${rec.barcode ? `
+                                <div class="inline-flex items-center gap-1 mt-1.5 px-2 py-0.5 rounded-md bg-vinyl-950 border border-zinc-800 text-[11px] font-mono text-zinc-400">
+                                    <i data-lucide="barcode" class="w-3 h-3 text-amber-500/80"></i>
+                                    <span>${escapeHtml(rec.barcode)}</span>
+                                </div>
+                            ` : ''}
+                        </div>
+                    </div>
+
+                    ${rec.notes ? `
+                        <p class="text-xs text-zinc-400/90 italic mt-3 pt-2.5 border-t border-zinc-800/60 line-clamp-1" title="${escapeHtml(rec.notes)}">
+                            „${escapeHtml(rec.notes)}“
+                        </p>
+                    ` : ''}
+
+                    <!-- Fußzeile: Plays, Zuletzt gehört & Aktionen -->
+                    <div class="mt-4 pt-3 border-t border-zinc-800/80 flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <button
+                                onclick="incrementPlayCount('${rec.id}', false)"
+                                title="Manuell +1 Wiedergabe zählen"
+                                class="px-3 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500 text-amber-400 hover:text-vinyl-950 border border-amber-500/30 font-semibold text-xs flex items-center gap-1.5 transition active:scale-95"
+                            >
+                                <i data-lucide="play" class="w-3.5 h-3.5 fill-current"></i>
+                                <span>+1 Gehört</span>
+                            </button>
+                            <div class="text-xs">
+                                <span class="font-bold text-white">${plays}×</span>
+                                <span class="text-zinc-500 hidden sm:inline"> · ${lastPlayedText}</span>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-1">
+                            <button
+                                onclick="editRecord('${rec.id}')"
+                                title="Platte bearbeiten"
+                                class="p-2 rounded-lg text-zinc-400 hover:text-white hover:bg-vinyl-800 transition"
+                            >
+                                <i data-lucide="pencil" class="w-4 h-4"></i>
+                            </button>
+                            <button
+                                onclick="deleteRecord('${rec.id}')"
+                                title="Platte löschen"
+                                class="p-2 rounded-lg text-zinc-400 hover:text-rose-400 hover:bg-rose-500/10 transition"
+                            >
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+                </article>
+            `;
+        }
+
+        // =====================================================================
+        // 6. RENDERING: MEISTGEHÖRT-LEADERBOARD
+        // =====================================================================
+        function renderLeaderboard() {
+            const ranked = [...records].sort((a, b) => {
+                const playsA = parseInt(a.plays, 10) || 0;
+                const playsB = parseInt(b.plays, 10) || 0;
+                if (playsB !== playsA) {
+                    return playsB - playsA;
+                }
+                return a.artist.localeCompare(b.artist, 'de', { sensitivity: 'base' });
+            });
+
+            document.getElementById('leaderboardCountInfo').textContent = `${ranked.length} Schallplatten im Ranking`;
+
+            const podiumContainer = document.getElementById('podiumContainer');
+            const listContainer = document.getElementById('leaderboardListContainer');
+
+            if (ranked.length === 0) {
+                podiumContainer.innerHTML = '';
+                listContainer.innerHTML = `
+                    <div class="p-8 text-center text-sm text-zinc-400">
+                        Noch keine Schallplatten vorhanden. Füge Platten hinzu und scanne sie, um das Leaderboard zu füllen!
+                    </div>
+                `;
+                return;
+            }
+
+            const top3 = ranked.slice(0, 3);
+            const podiumOrder = [];
+            if (top3[1]) podiumOrder.push({ rec: top3[1], rank: 2 });
+            if (top3[0]) podiumOrder.push({ rec: top3[0], rank: 1 });
+            if (top3[2]) podiumOrder.push({ rec: top3[2], rank: 3 });
+
+            podiumContainer.innerHTML = podiumOrder.map(({ rec, rank }) => {
+                const isFirst = rank === 1;
+                const medalColors = {
+                    1: 'from-amber-500/25 via-vinyl-900 to-vinyl-900 border-amber-500/60 shadow-amber-500/15',
+                    2: 'from-zinc-400/15 via-vinyl-900 to-vinyl-900 border-zinc-500/40',
+                    3: 'from-orange-700/20 via-vinyl-900 to-vinyl-900 border-orange-600/40'
+                };
+                const badgeColors = {
+                    1: 'bg-amber-500 text-vinyl-950',
+                    2: 'bg-zinc-300 text-vinyl-950',
+                    3: 'bg-orange-500 text-vinyl-950'
+                };
+
+                return `
+                    <div class="bg-gradient-to-b ${medalColors[rank]} border rounded-2xl p-5 shadow-xl flex flex-col items-center text-center relative ${isFirst ? 'md:-translate-y-3 ring-2 ring-amber-500/30' : ''}">
+                        <div class="w-9 h-9 rounded-full ${badgeColors[rank]} font-display font-bold text-base flex items-center justify-center shadow-lg mb-3">
+                            #${rank}
+                        </div>
+
+                        <div class="w-24 h-24 ${isFirst ? 'sm:w-28 sm:h-28' : ''} rounded-2xl overflow-hidden bg-vinyl-950 border border-zinc-700/80 mb-3 flex items-center justify-center shadow-lg">
+                            ${rec.coverUrl ? `
+                                <img src="${escapeHtml(rec.coverUrl)}" alt="${escapeHtml(rec.album)}" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                                <div class="hidden w-20 h-20 rounded-full vinyl-disc-bg items-center justify-center"><div class="w-3.5 h-3.5 rounded-full bg-vinyl-950"></div></div>
+                            ` : `
+                                <div class="w-20 h-20 rounded-full vinyl-disc-bg flex items-center justify-center ${isFirst ? 'animate-spin-slow' : ''}">
+                                    <div class="w-3.5 h-3.5 rounded-full bg-vinyl-950"></div>
+                                </div>
+                            `}
+                        </div>
+
+                        <div class="text-xs font-semibold text-amber-400 truncate max-w-full">${escapeHtml(rec.artist)}</div>
+                        <h4 class="font-display font-bold text-base sm:text-lg text-white line-clamp-1 mt-0.5">${escapeHtml(rec.album)}</h4>
+                        <div class="text-xs text-zinc-400 mt-0.5">${rec.year}</div>
+
+                        <div class="mt-4 px-4 py-1.5 rounded-full bg-vinyl-950/90 border border-zinc-800 flex items-center gap-2">
+                            <span class="font-display font-bold text-lg text-amber-400">${rec.plays || 0}×</span>
+                            <span class="text-xs text-zinc-400">gehört</span>
+                        </div>
+
+                        <button onclick="incrementPlayCount('${rec.id}', false)" class="mt-3 text-xs text-zinc-300 hover:text-amber-400 flex items-center gap-1 transition">
+                            <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i>
+                            <span>Jetzt nochmal hören</span>
+                        </button>
+                    </div>
+                `;
+            }).join('');
+
+            listContainer.innerHTML = ranked.map((rec, index) => {
+                const rank = index + 1;
+                const plays = parseInt(rec.plays, 10) || 0;
+                const maxPlays = Math.max(1, parseInt(ranked[0].plays, 10) || 1);
+                const barWidth = Math.round((plays / maxPlays) * 100);
+                const lastPlayedText = rec.lastPlayed ? formatRelativeDate(rec.lastPlayed) : 'Noch nie';
+
+                return `
+                    <div class="p-4 hover:bg-vinyl-850/60 transition flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div class="flex items-center gap-4 min-w-0 flex-1">
+                            <div class="w-8 text-center font-display font-bold text-base ${rank <= 3 ? 'text-amber-400' : 'text-zinc-500'} shrink-0">
+                                #${rank}
+                            </div>
+
+                            <div class="w-12 h-12 rounded-xl overflow-hidden bg-vinyl-950 border border-zinc-800 shrink-0 flex items-center justify-center">
+                                ${rec.coverUrl ? `
+                                    <img src="${escapeHtml(rec.coverUrl)}" alt="${escapeHtml(rec.album)}" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                                    <div class="hidden w-9 h-9 rounded-full vinyl-disc-bg items-center justify-center"><div class="w-2 h-2 rounded-full bg-vinyl-950"></div></div>
+                                ` : `
+                                    <div class="w-9 h-9 rounded-full vinyl-disc-bg flex items-center justify-center">
+                                        <div class="w-2 h-2 rounded-full bg-vinyl-950"></div>
+                                    </div>
+                                `}
+                            </div>
+
+                            <div class="min-w-0 flex-1">
+                                <div class="flex items-baseline gap-2 flex-wrap">
+                                    <span class="font-bold text-white text-sm sm:text-base truncate">${escapeHtml(rec.artist)}</span>
+                                    <span class="text-zinc-400 text-sm truncate">– ${escapeHtml(rec.album)}</span>
+                                    <span class="text-xs font-mono text-zinc-500">(${rec.year})</span>
+                                </div>
+
+                                <div class="flex items-center gap-3 mt-1.5">
+                                    <div class="flex-1 max-w-xs h-1.5 bg-vinyl-950 rounded-full overflow-hidden">
+                                        <div class="h-full bg-amber-500 rounded-full transition-all duration-500" style="width: ${barWidth}%"></div>
+                                    </div>
+                                    <span class="text-[11px] text-zinc-500 whitespace-nowrap">Zuletzt: ${lastPlayedText}</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center justify-end gap-2 shrink-0 pl-12 sm:pl-0">
+                            <div class="flex items-center bg-vinyl-950 border border-zinc-800 rounded-xl p-1">
+                                <button onclick="updatePlayCountManually('${rec.id}', -1)" title="1 abziehen" class="w-7 h-7 rounded-lg hover:bg-vinyl-800 text-zinc-400 hover:text-white flex items-center justify-center transition">
+                                    <i data-lucide="minus" class="w-3.5 h-3.5"></i>
+                                </button>
+                                <span class="px-3 font-display font-bold text-sm text-amber-400 min-w-[3.2rem] text-center">
+                                    ${plays}×
+                                </span>
+                                <button onclick="incrementPlayCount('${rec.id}', false)" title="+1 Gehört" class="w-7 h-7 rounded-lg bg-amber-500/15 hover:bg-amber-500 text-amber-400 hover:text-vinyl-950 flex items-center justify-center transition">
+                                    <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </div>
+
+                            <button onclick="resetSinglePlayCount('${rec.id}')" title="Zähler auf 0 zurücksetzen" class="p-2 rounded-xl text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10 transition">
+                                <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        // =====================================================================
+        // 7. FORMULAR: PLATTE HINZUFÜGEN & BEARBEITEN
+        // =====================================================================
+        function switchTab(tabName) {
+            currentTab = tabName;
+
+            ['collection', 'leaderboard', 'add'].forEach(t => {
+                const view = document.getElementById(`view-${t}`);
+                const btn = document.getElementById(`tab-${t}`);
+                if (t === tabName) {
+                    view.classList.remove('hidden');
+                    btn.className = 'tab-btn flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all whitespace-nowrap bg-amber-500 text-vinyl-950 shadow-md shadow-amber-500/20';
+                } else {
+                    view.classList.add('hidden');
+                    btn.className = 'tab-btn flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all whitespace-nowrap text-zinc-400 hover:text-white hover:bg-vinyl-850';
+                }
+            });
+
+            if (tabName === 'add' && !document.getElementById('recordId').value) {
+                document.getElementById('formTitle').textContent = 'Neue Schallplatte hinzufügen';
+                document.getElementById('submitBtnText').textContent = 'Platte speichern';
+                document.getElementById('tabAddLabel').textContent = 'Neue Platte hinzufügen';
+            }
+
+            lucide.createIcons();
+        }
+
+        function openAddFormWithBarcode(barcode) {
+            resetFormFields();
+            switchTab('add');
+            document.getElementById('barcodeInput').value = barcode;
+            document.getElementById('artistInput').focus();
+        }
+
+        function editRecord(id) {
+            const rec = records.find(r => r.id === id);
+            if (!rec) return;
+
+            document.getElementById('recordId').value = rec.id;
+            document.getElementById('artistInput').value = rec.artist;
+            document.getElementById('albumInput').value = rec.album;
+            document.getElementById('yearInput').value = rec.year;
+            document.getElementById('barcodeInput').value = rec.barcode || '';
+            document.getElementById('genreInput').value = rec.genre || '';
+            document.getElementById('playsInput').value = rec.plays || 0;
+            document.getElementById('coverInput').value = rec.coverUrl || '';
+            document.getElementById('notesInput').value = rec.notes || '';
+
+            updateCoverPreview();
+
+            document.getElementById('formTitle').textContent = 'Schallplatte bearbeiten';
+            document.getElementById('submitBtnText').textContent = 'Änderungen speichern';
+            document.getElementById('tabAddLabel').textContent = 'Platte bearbeiten';
+
+            switchTab('add');
+        }
+
+        function saveRecord(event) {
+            event.preventDefault();
+
+            const id = document.getElementById('recordId').value;
+            const artist = document.getElementById('artistInput').value.trim();
+            const album = document.getElementById('albumInput').value.trim();
+            const year = parseInt(document.getElementById('yearInput').value, 10);
+            const barcode = document.getElementById('barcodeInput').value.trim();
+            const genre = document.getElementById('genreInput').value.trim();
+            const plays = Math.max(0, parseInt(document.getElementById('playsInput').value, 10) || 0);
+            const coverUrl = document.getElementById('coverInput').value.trim();
+            const notes = document.getElementById('notesInput').value.trim();
+
+            if (!artist || !album || !year) return;
+
+            if (barcode) {
+                const duplicate = records.find(r => r.id !== id && r.barcode && r.barcode.trim() === barcode);
+                if (duplicate) {
+                    showToast(`Hinweis: Der Barcode ${barcode} ist bereits bei „${duplicate.artist} – ${duplicate.album}“ hinterlegt.`, 'warning');
+                }
+            }
+
+            if (id) {
+                const idx = records.findIndex(r => r.id === id);
+                if (idx !== -1) {
+                    records[idx] = {
+                        ...records[idx],
+                        artist,
+                        album,
+                        year,
+                        barcode,
+                        genre,
+                        plays,
+                        coverUrl,
+                        notes
+                    };
+                }
+                showToast(`„${artist} – ${album}“ wurde aktualisiert.`, 'success');
+            } else {
+                const newRec = {
+                    id: 'vinyl-' + Date.now() + '-' + Math.random().toString(36).substring(2, 7),
+                    isSample: false,
+                    artist,
+                    album,
+                    year,
+                    barcode,
+                    genre,
+                    plays,
+                    coverUrl,
+                    notes,
+                    lastPlayed: plays > 0 ? new Date().toISOString() : null
+                };
+                records.push(newRec);
+                showToast(`„${artist} – ${album}“ (${year}) zur Sammlung hinzugefügt!`, 'success');
+            }
+
+            saveState();
+            resetFormFields();
+            renderAll();
+            switchTab('collection');
+            focusScanner();
+        }
+
+        function deleteRecord(id) {
+            const rec = records.find(r => r.id === id);
+            if (!rec) return;
+
+            openConfirmModal(
+                'Schallplatte löschen?',
+                `Möchtest du „${rec.artist} – ${rec.album} (${rec.year})“ wirklich dauerhaft aus deiner Sammlung entfernen?`,
+                () => {
+                    records = records.filter(r => r.id !== id);
+                    saveState();
+                    renderAll();
+                    showToast('Schallplatte wurde gelöscht.', 'info');
+                }
+            );
+        }
+
+        function resetFormFields() {
+            document.getElementById('recordForm').reset();
+            document.getElementById('recordId').value = '';
+            document.getElementById('playsInput').value = 0;
+            document.getElementById('tabAddLabel').textContent = 'Neue Platte hinzufügen';
+            updateCoverPreview();
+        }
+
+        function resetFormAndReturn() {
+            resetFormFields();
+            switchTab('collection');
+            focusScanner();
+        }
+
+        function preventEnterSubmitOnBarcode(event) {
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                document.getElementById('genreInput').focus();
+                showToast('Barcode übernommen! Bitte restliche Felder ausfüllen.', 'info');
+            }
+        }
+
+        function updateCoverPreview() {
+            const url = document.getElementById('coverInput').value.trim();
+            const img = document.getElementById('coverPreviewImg');
+            const fallback = document.getElementById('coverPreviewFallback');
+
+            if (url) {
+                img.src = url;
+                img.classList.remove('hidden');
+                fallback.classList.add('hidden');
+            } else {
+                img.classList.add('hidden');
+                fallback.classList.remove('hidden');
+            }
+        }
+
+        function handlePreviewError() {
+            document.getElementById('coverPreviewImg').classList.add('hidden');
+            document.getElementById('coverPreviewFallback').classList.remove('hidden');
+        }
+
+        // =====================================================================
+        // 8. DATEN-BACKUP (JSON EXPORT / IMPORT) & BEISPIELDATEN
+        // =====================================================================
+        function openDataModal() {
+            document.getElementById('dataModal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeDataModal() {
+            document.getElementById('dataModal').classList.add('hidden');
+        }
+
+        function exportCollectionJSON() {
+            const dataStr = JSON.stringify(records, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+
+            const dateStr = new Date().toISOString().slice(0, 10);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `vinylvault-sammlung-${dateStr}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+
+            showToast('Sammlung als JSON-Datei exportiert!', 'success');
+        }
+
+        function importCollectionJSON(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                try {
+                    const imported = JSON.parse(e.target.result);
+                    if (!Array.isArray(imported)) {
+                        throw new Error('Ungültiges Dateiformat');
+                    }
+
+                    const validItems = imported.filter(item => item && item.artist && item.album).map(item => ({
+                        id: item.id || ('vinyl-' + Date.now() + '-' + Math.random().toString(36).substring(2, 7)),
+                        isSample: Boolean(item.isSample),
+                        artist: String(item.artist),
+                        album: String(item.album),
+                        year: parseInt(item.year, 10) || 2000,
+                        barcode: item.barcode ? String(item.barcode) : '',
+                        genre: item.genre ? String(item.genre) : '',
+                        coverUrl: item.coverUrl ? String(item.coverUrl) : '',
+                        notes: item.notes ? String(item.notes) : '',
+                        plays: parseInt(item.plays, 10) || 0,
+                        lastPlayed: item.lastPlayed || null
+                    }));
+
+                    records = validItems;
+                    saveState();
+                    renderAll();
+                    closeDataModal();
+                    showToast(`${validItems.length} Schallplatten erfolgreich importiert!`, 'success');
+                } catch (err) {
+                    showToast('Fehler beim Importieren: Ungültige JSON-Datei.', 'error');
+                } finally {
+                    event.target.value = '';
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function loadSampleData() {
+            const existingIds = new Set(records.map(r => r.id));
+            let added = 0;
+            SAMPLE_RECORDS.forEach(sample => {
+                if (!existingIds.has(sample.id)) {
+                    records.push(JSON.parse(JSON.stringify(sample)));
+                    added++;
+                }
+            });
+            saveState();
+            renderAll();
+            showToast(added > 0 ? `${added} Beispiel-Platten geladen.` : 'Alle Beispieldaten sind bereits vorhanden.', 'info');
+        }
+
+        function removeSampleData() {
+            const before = records.length;
+            records = records.filter(r => !r.isSample);
+            const removed = before - records.length;
+            saveState();
+            renderAll();
+            showToast(removed > 0 ? `${removed} Beispiel-Platten wurden entfernt.` : 'Keine Beispieldaten vorhanden.', 'info');
+        }
+
+        function confirmClearAll() {
+            closeDataModal();
+            openConfirmModal(
+                'Gesamte Sammlung löschen?',
+                'Alle Schallplatten und Hör-Statistiken werden unwiderruflich aus diesem Browser gelöscht. Hast du vorher ein JSON-Backup exportiert?',
+                () => {
+                    records = [];
+                    saveState();
+                    renderAll();
+                    showToast('Alle Daten wurden gelöscht.', 'info');
+                }
+            );
+        }
+
+        // =====================================================================
+        // 9. BENACHRICHTIGUNGEN (TOASTS) & MODALS
+        // =====================================================================
+        function showToast(htmlMessage, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+
+            const styles = {
+                success: 'bg-vinyl-900 border-amber-500 text-zinc-100 shadow-amber-500/20',
+                error: 'bg-vinyl-900 border-rose-500 text-zinc-100 shadow-rose-500/20',
+                warning: 'bg-vinyl-900 border-orange-400 text-zinc-100 shadow-orange-500/20',
+                info: 'bg-vinyl-900 border-zinc-700 text-zinc-200'
+            };
+
+            const icons = {
+                success: '<i data-lucide="disc-3" class="w-5 h-5 text-amber-400 shrink-0 animate-spin-slow"></i>',
+                error: '<i data-lucide="alert-circle" class="w-5 h-5 text-rose-400 shrink-0"></i>',
+                warning: '<i data-lucide="alert-triangle" class="w-5 h-5 text-orange-400 shrink-0"></i>',
+                info: '<i data-lucide="info" class="w-5 h-5 text-amber-400 shrink-0"></i>'
+            };
+
+            toast.className = `pointer-events-auto border-l-4 ${styles[type] || styles.info} rounded-xl p-4 shadow-2xl flex items-start gap-3 fade-in`;
+            toast.innerHTML = `
+                ${icons[type] || icons.info}
+                <div class="text-xs sm:text-sm leading-relaxed flex-1">${htmlMessage}</div>
+                <button onclick="this.parentElement.remove()" class="text-zinc-500 hover:text-white">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            `;
+
+            container.appendChild(toast);
+            lucide.createIcons();
+
+            setTimeout(() => {
+                if (toast.parentElement) {
+                    toast.style.opacity = '0';
+                    toast.style.transform = 'translateY(6px)';
+                    toast.style.transition = 'all 0.25s ease';
+                    setTimeout(() => toast.remove(), 250);
+                }
+            }, 4800);
+        }
+
+        function showUnknownBarcodeToast(barcode) {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = 'pointer-events-auto bg-vinyl-900 border-l-4 border-amber-500 rounded-xl p-4 shadow-2xl shadow-amber-500/15 flex flex-col gap-3 fade-in';
+            toast.innerHTML = `
+                <div class="flex items-start gap-3">
+                    <i data-lucide="scan-line" class="w-5 h-5 text-amber-400 shrink-0 mt-0.5"></i>
+                    <div class="text-xs sm:text-sm text-zinc-200 flex-1">
+                        Barcode <span class="font-mono font-bold text-amber-400">${escapeHtml(barcode)}</span> ist noch nicht in deiner Sammlung.
+                    </div>
+                    <button onclick="this.closest('.pointer-events-auto').remove()" class="text-zinc-500 hover:text-white">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+                <button
+                    onclick="openAddFormWithBarcode('${escapeHtml(barcode)}'); this.closest('.pointer-events-auto').remove();"
+                    class="w-full py-2 px-3 rounded-lg bg-amber-500 hover:bg-amber-400 text-vinyl-950 font-bold text-xs flex items-center justify-center gap-1.5 transition"
+                >
+                    <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                    <span>Mit diesem Barcode neu anlegen</span>
+                </button>
+            `;
+
+            container.appendChild(toast);
+            lucide.createIcons();
+        }
+
+        function openConfirmModal(title, message, onConfirm) {
+            document.getElementById('confirmTitle').textContent = title;
+            document.getElementById('confirmMessage').textContent = message;
+            pendingConfirmCallback = onConfirm;
+            document.getElementById('confirmModal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeConfirmModal() {
+            document.getElementById('confirmModal').classList.add('hidden');
+            pendingConfirmCallback = null;
+        }
+
+        document.getElementById('confirmActionBtn').addEventListener('click', () => {
+            if (typeof pendingConfirmCallback === 'function') {
+                pendingConfirmCallback();
+            }
+            closeConfirmModal();
+        });
+
+        // =====================================================================
+        // 10. HILFSFUNKTIONEN
+        // =====================================================================
+        function escapeHtml(str) {
+            if (str === null || str === undefined) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        function formatRelativeDate(isoString) {
+            try {
+                const date = new Date(isoString);
+                const now = new Date();
+                const diffSec = Math.floor((now - date) / 1000);
+
+                if (diffSec < 60) return 'Gerade eben';
+                const diffMin = Math.floor(diffSec / 60);
+                if (diffMin < 60) return `vor ${diffMin} Min.`;
+                const diffHours = Math.floor(diffMin / 60);
+                if (diffHours < 24) return `vor ${diffHours} Std.`;
+                const diffDays = Math.floor(diffHours / 24);
+                if (diffDays === 1) return 'Gestern';
+                if (diffDays < 7) return `vor ${diffDays} Tagen`;
+
+                return date.toLocaleDateString('de-DE', {
+                    day: '2-digit',
+                    month: '2-digit',
+                    year: 'numeric'
+                });
+            } catch (e) {
+                return '';
+            }
+        }
+    </script>
+</body>
+</html>
