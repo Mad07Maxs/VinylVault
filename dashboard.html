@@ -162,7 +162,8 @@
                 <button
                     onclick="nextImage()"
                     title="Nächstes Bild"
-                    class="p-2 rounded-full text-zinc-200 hover:text-amber-400 hover:bg-white/10 transition">
+                    class="p-2 rounded-full text-zinc-200 hover:text-amber-400 hover:bg-white/10 transition"
+                >
                     <i data-lucide="chevron-right" class="w-4 h-4"></i>
                 </button>
             </div>
@@ -638,9 +639,9 @@
         ];
 
         let state = {
-            city: 'Karlsruhe',
-            lat: 49.0069,
-            lon: 8.4037,
+            city: 'München',
+            lat: 48.1351,
+            lon: 11.5820,
             images: [],
             apps: [],
             slideshowActive: true,
@@ -667,7 +668,7 @@
             loadDashboardState();
             lucide.createIcons();
 
-            // Uhrzeit & Nachtmodus-Prüfung starten (nur ein Interval!)
+            // Uhrzeit & Nachtmodus-Prüfung starten
             updateClock();
             evaluateNightMode();
             setInterval(() => {
@@ -1040,8 +1041,8 @@
             const spinner = document.getElementById('weatherRefreshSpinner');
             if (spinner) spinner.classList.add('animate-spin');
 
-            const lat = state.lat ?? 49.0069;
-            const lon = state.lon ?? 8.4037;
+            const lat = state.lat ?? 48.1351;
+            const lon = state.lon ?? 11.5820;
             const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset&timezone=auto&forecast_days=4`;
 
             try {
@@ -1140,7 +1141,7 @@
         }
 
         // =====================================================================
-        // 6. VOLLBILD BILDER-DIASHOW, TEMPO & GITHUB-ORDNER
+        // 6. VOLLBILD BILDER-DIASHOW, TEMPO & GITHUB-ORDNER (INKL. LÖSCHEN)
         // =====================================================================
         function renderGallery(immediate = false) {
             if (!state.images || state.images.length === 0) {
@@ -1208,8 +1209,10 @@
                 activeBgLayer = activeBgLayer === 0 ? 1 : 0;
             }
 
-            document.getElementById('galleryCaption').textContent = current ? current.title : '';
-            document.getElementById('galleryCounter').textContent = `${currentImageIndex + 1}/${state.images.length}`;
+            const captionEl = document.getElementById('galleryCaption');
+            const counterEl = document.getElementById('galleryCounter');
+            if (captionEl) captionEl.textContent = current ? current.title : '';
+            if (counterEl) counterEl.textContent = `${currentImageIndex + 1}/${state.images.length}`;
         }
 
         function nextImage() {
@@ -1306,7 +1309,9 @@
                             id: `gh-${item.sha || item.name}`,
                             title: cleanName || item.name,
                             url: rawUrl,
-                            fromGithubFolder: true
+                            fromGithubFolder: true,
+                            githubPath: item.path || `${folder}/${item.name}`,
+                            githubSha: item.sha || null
                         };
                     });
 
@@ -1324,8 +1329,17 @@
                     renderSettingsImageList();
                     startSlideshowTimer();
                     if (!silent) showToast(`${ghImages.length} Bilder aus „${escapeHtml(folder)}/“ geladen!`, 'success');
-                } else if (!silent) {
-                    showToast(`Keine Bilddateien im Ordner „${escapeHtml(folder)}/“ gefunden.`, 'info');
+                } else {
+                    // Falls alle GitHub-Bilder gelöscht wurden, ggf. verwaiste GitHub-Einträge bereinigen
+                    const remainingNonGh = state.images.filter(img => !img.fromGithubFolder);
+                    state.images = remainingNonGh.length ? remainingNonGh : JSON.parse(JSON.stringify(DEFAULT_IMAGES));
+                    currentImageIndex = 0;
+                    lastRenderedUrl = '';
+                    saveDashboardState(false);
+                    renderGallery(true);
+                    renderSettingsImageList();
+                    startSlideshowTimer();
+                    if (!silent) showToast(`Keine Bilddateien im Ordner „${escapeHtml(folder)}/“ gefunden.`, 'info');
                 }
             } catch (err) {
                 if (!silent) showToast(`GitHub-Ordner Fehler: ${escapeHtml(err.message)}`, 'error');
@@ -1405,6 +1419,108 @@
                 showToast(`${uploadedCount} ${uploadedCount === 1 ? 'Bild' : 'Bilder'} in „${escapeHtml(folder)}/“ hochgeladen!`, 'success');
                 await syncImagesFromGithubFolder(true);
             }
+        }
+
+        // Echtes Löschen einer Bilddatei im GitHub-Repository via GitHub Contents API (DELETE)
+        async function deleteImageFromGithubRepo(imgObj) {
+            const cfg = getSharedGithubConfig();
+            if (!cfg) {
+                throw new Error('Keine GitHub-Verbindung aktiv.');
+            }
+
+            let filePath = imgObj.githubPath;
+            if (!filePath && imgObj.url) {
+                try {
+                    const parsedUrl = new URL(imgObj.url);
+                    const prefix = `/${cfg.owner}/${cfg.repo}/${cfg.branch}/`;
+                    if (parsedUrl.hostname === 'raw.githubusercontent.com' && parsedUrl.pathname.startsWith(prefix)) {
+                        filePath = decodeURIComponent(parsedUrl.pathname.slice(prefix.length));
+                    }
+                } catch (e) {
+                    // ignorieren
+                }
+            }
+
+            if (!filePath) {
+                throw new Error('Dateipfad im Repository konnte nicht ermittelt werden.');
+            }
+
+            const encodedPath = filePath.split('/').map(encodeURIComponent).join('/');
+            const apiUrl = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${encodedPath}`;
+
+            let fileSha = imgObj.githubSha;
+            if (!fileSha) {
+                const checkRes = await fetch(`${apiUrl}?ref=${encodeURIComponent(cfg.branch)}&_t=${Date.now()}`, {
+                    headers: {
+                        'Authorization': `Bearer ${cfg.token}`,
+                        'Accept': 'application/vnd.github+json'
+                    }
+                });
+                if (checkRes.status === 404) {
+                    return true;
+                }
+                if (!checkRes.ok) {
+                    throw new Error(`HTTP ${checkRes.status}`);
+                }
+                const checkJson = await checkRes.json();
+                fileSha = checkJson.sha;
+            }
+
+            const delRes = await fetch(apiUrl, {
+                method: 'DELETE',
+                headers: {
+                    'Authorization': `Bearer ${cfg.token}`,
+                    'Accept': 'application/vnd.github+json',
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    message: `Delete ${filePath} via HomeHub`,
+                    sha: fileSha,
+                    branch: cfg.branch
+                })
+            });
+
+            if (delRes.status === 404) {
+                return true;
+            }
+            if (!delRes.ok) {
+                const errData = await delRes.json().catch(() => ({}));
+                throw new Error(errData.message || `HTTP ${delRes.status}`);
+            }
+            return true;
+        }
+
+        async function removeGalleryImage(id) {
+            const targetImg = state.images.find(img => img.id === id);
+            if (!targetImg) return;
+
+            const cfg = getSharedGithubConfig();
+            const isGithubFile = Boolean(
+                targetImg.fromGithubFolder ||
+                (cfg && targetImg.url && targetImg.url.includes(`raw.githubusercontent.com/${cfg.owner}/${cfg.repo}/`))
+            );
+
+            if (isGithubFile) {
+                try {
+                    showToast(`Lösche „${escapeHtml(targetImg.title)}“ aus GitHub...`, 'info');
+                    await deleteImageFromGithubRepo(targetImg);
+                    showToast(`„${escapeHtml(targetImg.title)}“ wurde dauerhaft aus GitHub gelöscht.`, 'success');
+                } catch (err) {
+                    showToast(`Löschen auf GitHub fehlgeschlagen: ${escapeHtml(err.message)}`, 'error');
+                    return;
+                }
+            }
+
+            state.images = state.images.filter(img => img.id !== id);
+            if (state.images.length === 0) {
+                state.images = JSON.parse(JSON.stringify(DEFAULT_IMAGES));
+            }
+            currentImageIndex = 0;
+            lastRenderedUrl = '';
+            saveDashboardState();
+            renderGallery(false);
+            renderSettingsImageList();
+            startSlideshowTimer();
         }
 
         // =====================================================================
@@ -1701,20 +1817,6 @@
             showToast('Hintergrundbild hinzugefügt.', 'success');
         }
 
-        function removeGalleryImage(id) {
-            if (state.images.length <= 1) {
-                showToast('Mindestens ein Hintergrundbild muss erhalten bleiben.', 'warning');
-                return;
-            }
-            state.images = state.images.filter(img => img.id !== id);
-            currentImageIndex = 0;
-            lastRenderedUrl = '';
-            saveDashboardState();
-            renderGallery(false);
-            renderSettingsImageList();
-            startSlideshowTimer();
-        }
-
         function resetDefaultImages() {
             state.images = JSON.parse(JSON.stringify(DEFAULT_IMAGES));
             currentImageIndex = 0;
@@ -1742,7 +1844,7 @@
                         <button type="button" onclick="selectGalleryIndex(${idx})" class="px-2 py-1 rounded-lg bg-hub-850 hover:bg-hub-800 text-[11px] text-amber-400">
                             Zeigen
                         </button>
-                        <button type="button" onclick="removeGalleryImage('${img.id}')" class="p-1.5 rounded-lg text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10">
+                        <button type="button" onclick="removeGalleryImage('${img.id}')" class="p-1.5 rounded-lg text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10" title="Bild löschen (wird auch aus GitHub entfernt)">
                             <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                         </button>
                     </div>
@@ -1759,7 +1861,7 @@
 
         function handleGalleryImageError(imgElement) {
             if (!imgElement) return;
-            const fallbackUrl = 'https://placehold.co/1920x1080/0f172a/cbd5e1?text= Loading...';
+            const fallbackUrl = 'https://placehold.co/1920x1080/0f172a/cbd5e1?text=Dashboard+Background';
             if (imgElement.dataset.fallbackApplied === 'true') {
                 imgElement.style.opacity = '0.35';
                 return;
