@@ -30,26 +30,6 @@
       "color": "amber",
       "icon": "disc-3",
       "featured": true
-    },
-    {
-      "id": "app-notes",
-      "name": "Notizen & Aufgaben",
-      "url": "https://keep.google.com",
-      "description": "Wunschliste für den nächsten Plattenladen-Besuch",
-      "category": "Produktivität",
-      "color": "rose",
-      "icon": "bookmark",
-      "featured": false
-    },
-    {
-      "id": "app-speedtest",
-      "name": "Speedtest & Netzwerk",
-      "url": "https://fast.com",
-      "description": "Internet-Geschwindigkeit und Verbindung prüfen",
-      "category": "Tools",
-      "color": "sky",
-      "icon": "wrench",
-      "featured": false
     }
   ],
   "slideshowActive": true,
