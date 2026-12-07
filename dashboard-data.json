@@ -4,14 +4,6 @@
   "lon": 8.4037,
   "images": [
     {
-      "id": "gh-a1e03cd7298d7f25b2485edb52f0dc906567f8fd",
-      "title": "PXL 20261124 171028990.MP",
-      "url": "https://raw.githubusercontent.com/Mad07Maxs/VinylVault/main/images/PXL_20261124_171028990.MP.jpg",
-      "fromGithubFolder": true,
-      "githubPath": "images/PXL_20261124_171028990.MP.jpg",
-      "githubSha": "a1e03cd7298d7f25b2485edb52f0dc906567f8fd"
-    },
-    {
       "id": "gh-372dbe5a921171eb039547539ffa6a68ece999fd",
       "title": "WhatsApp Image 2026 12 07 at 20.23.34",
       "url": "https://raw.githubusercontent.com/Mad07Maxs/VinylVault/main/images/WhatsApp%20Image%202026-12-07%20at%2020.23.34.jpeg",
