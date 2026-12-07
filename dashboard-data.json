@@ -4,11 +4,6 @@
   "lon": 8.4037,
   "images": [
     {
-      "id": "img-1",
-      "title": "Nordische Küste im Nebel",
-      "url": "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1920&q=80"
-    },
-    {
       "id": "img-2",
       "title": "Bergpanorama bei Dämmerung",
       "url": "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1920&q=80"
