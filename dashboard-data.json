@@ -95,24 +95,6 @@
       "featured": true
     },
     {
-      "id": "app-github",
-      "name": "GitHub",
-      "url": "https://github.com",
-      "category": "Entwicklung",
-      "icon": "code-2",
-      "description": "Repositories, GitHub Pages & Commits verwalten.",
-      "featured": false
-    },
-    {
-      "id": "app-discogs",
-      "name": "Discogs",
-      "url": "https://www.discogs.com",
-      "category": "Musik",
-      "icon": "disc-3",
-      "description": "Pressungen, Barcodes & Release-Infos nachschlagen.",
-      "featured": false
-    },
-    {
       "id": "app-calendar",
       "name": "Google Kalender",
       "url": "https://calendar.google.com",
