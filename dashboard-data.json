@@ -103,7 +103,7 @@
     }
   ],
   "slideshowActive": true,
-  "slideshowSeconds": 7,
+  "slideshowSeconds": 11,
   "githubImageFolder": "images",
   "autoNightMode": true,
   "manualNightOverride": false
