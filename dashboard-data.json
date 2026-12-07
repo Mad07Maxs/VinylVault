@@ -38,5 +38,5 @@
   "slideshowSeconds": 15,
   "githubImageFolder": "images",
   "autoNightMode": true,
-  "manualNightOverride": false
+  "manualNightOverride": true
 }
