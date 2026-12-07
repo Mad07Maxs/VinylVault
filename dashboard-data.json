@@ -32,26 +32,6 @@
       "featured": true
     },
     {
-      "id": "app-discogs",
-      "name": "Discogs Marktplatz",
-      "url": "https://www.discogs.com",
-      "description": "Pressungen, Barcodes & Sammlerwerte nachschlagen",
-      "category": "Musik & Medien",
-      "color": "sky",
-      "icon": "music",
-      "featured": false
-    },
-    {
-      "id": "app-github",
-      "name": "GitHub Repositories",
-      "url": "https://github.com",
-      "description": "Projekte, GitHub Pages & Vinyl-Datenbank verwalten",
-      "category": "Tools",
-      "color": "violet",
-      "icon": "terminal",
-      "featured": false
-    },
-    {
       "id": "app-radio",
       "name": "Radio Paradise",
       "url": "https://radioparadise.com",
