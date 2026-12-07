@@ -97,23 +97,42 @@
     <!-- VOLLBILD BILDER-HINTERGRUND / DIASHOW (ZWEI EBENEN FÜR CROSSFADE)    -->
     <!-- ===================================================================== -->
     <div class="fixed inset-0 z-0 bg-hub-950 overflow-hidden night-dim-media transition-all duration-700">
+        <!-- Weichgezeichneter Hintergrund (füllt Ränder bei Hochkant-Bildern harmonisch aus) -->
+        <img
+            id="galleryBlurLayer0"
+            src=""
+            alt=""
+            aria-hidden="true"
+            onerror="handleGalleryImageError(this)"
+            class="bg-slide absolute inset-0 w-full h-full object-cover scale-110 blur-2xl brightness-75 opacity-100"
+        >
+        <img
+            id="galleryBlurLayer1"
+            src=""
+            alt=""
+            aria-hidden="true"
+            onerror="handleGalleryImageError(this)"
+            class="bg-slide absolute inset-0 w-full h-full object-cover scale-110 blur-2xl brightness-75 opacity-0"
+        >
+
+        <!-- Vordergrund-Bild: vollständig sichtbar (auch im Hochformat ohne Abschneiden) -->
         <img
             id="galleryBgLayer0"
             src=""
             alt="Vollbild Hintergrund Ebene 1"
             onerror="handleGalleryImageError(this)"
-            class="bg-slide absolute inset-0 w-full h-full object-cover scale-105 opacity-100"
+            class="bg-slide relative z-10 w-full h-full object-contain scale-100 opacity-100"
         >
         <img
             id="galleryBgLayer1"
             src=""
             alt="Vollbild Hintergrund Ebene 2"
             onerror="handleGalleryImageError(this)"
-            class="bg-slide absolute inset-0 w-full h-full object-cover scale-100 opacity-0"
+            class="bg-slide absolute inset-0 z-10 w-full h-full object-contain scale-100 opacity-0"
         >
         <!-- Edle Vignette & Abdunkelung für maximale Lesbarkeit von Uhr & Wetter -->
-        <div class="absolute inset-0 bg-gradient-to-b from-black/55 via-black/25 to-black/75 pointer-events-none"></div>
-        <div class="absolute inset-0 bg-radial from-transparent to-black/50 pointer-events-none"></div>
+        <div class="absolute inset-0 z-20 bg-gradient-to-b from-black/55 via-black/20 to-black/75 pointer-events-none"></div>
+        <div class="absolute inset-0 z-20 bg-radial from-transparent to-black/45 pointer-events-none"></div>
     </div>
 
     <!-- ===================================================================== -->
@@ -1141,31 +1160,56 @@
             const current = state.images[currentImageIndex];
             const layer0 = document.getElementById('galleryBgLayer0');
             const layer1 = document.getElementById('galleryBgLayer1');
+            const blur0 = document.getElementById('galleryBlurLayer0');
+            const blur1 = document.getElementById('galleryBlurLayer1');
 
             if (current && current.url !== lastRenderedUrl) {
                 lastRenderedUrl = current.url;
                 const incoming = activeBgLayer === 0 ? layer1 : layer0;
                 const outgoing = activeBgLayer === 0 ? layer0 : layer1;
+                const incomingBlur = activeBgLayer === 0 ? blur1 : blur0;
+                const outgoingBlur = activeBgLayer === 0 ? blur0 : blur1;
 
                 incoming.dataset.fallbackApplied = 'false';
                 incoming.style.transition = 'none';
-                incoming.style.transform = 'scale(1.07)';
+                incoming.style.transform = 'scale(1.03)';
                 incoming.style.opacity = '0';
                 incoming.src = current.url;
+
+                if (incomingBlur) {
+                    incomingBlur.dataset.fallbackApplied = 'false';
+                    incomingBlur.style.transition = 'none';
+                    incomingBlur.style.opacity = '0';
+                    incomingBlur.src = current.url;
+                }
 
                 void incoming.offsetWidth;
 
                 if (immediate) {
                     incoming.style.transition = 'opacity 0.5s ease-in-out, transform 12s ease-out';
                     incoming.style.opacity = '1';
-                    incoming.style.transform = 'scale(1.01)';
+                    incoming.style.transform = 'scale(1)';
                     outgoing.style.opacity = '0';
+
+                    if (incomingBlur && outgoingBlur) {
+                        incomingBlur.style.transition = 'opacity 0.5s ease-in-out';
+                        outgoingBlur.style.transition = 'opacity 0.5s ease-in-out';
+                        incomingBlur.style.opacity = '1';
+                        outgoingBlur.style.opacity = '0';
+                    }
                 } else {
                     incoming.style.transition = 'opacity 1.4s ease-in-out, transform 12s ease-out';
                     outgoing.style.transition = 'opacity 1.4s ease-in-out, transform 12s ease-out';
                     incoming.style.opacity = '1';
-                    incoming.style.transform = 'scale(1.01)';
+                    incoming.style.transform = 'scale(1)';
                     outgoing.style.opacity = '0';
+
+                    if (incomingBlur && outgoingBlur) {
+                        incomingBlur.style.transition = 'opacity 1.4s ease-in-out';
+                        outgoingBlur.style.transition = 'opacity 1.4s ease-in-out';
+                        incomingBlur.style.opacity = '1';
+                        outgoingBlur.style.opacity = '0';
+                    }
                 }
 
                 activeBgLayer = activeBgLayer === 0 ? 1 : 0;
