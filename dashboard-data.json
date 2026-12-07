@@ -5,18 +5,14 @@
   "images": [
     {
       "id": "gh-a1e03cd7298d7f25b2485edb52f0dc906567f8fd",
-      "url": "./images/PXL_20261124_171028990.MP.jpg",
-      "fallbackUrl": "https://raw.githubusercontent.com/Mad07Maxs/VinylVault/main/images/PXL_20261124_171028990.MP.jpg",
       "title": "PXL 20261124 171028990.MP",
-      "tag": "GitHub (images/)",
+      "url": "https://raw.githubusercontent.com/Mad07Maxs/VinylVault/main/images/PXL_20261124_171028990.MP.jpg",
       "fromGithubFolder": true
     },
     {
       "id": "gh-f456e1abdd797ccef0bcaf137d9a0546629fdede",
-      "url": "./images/clipfly_2026-10-28_15-39-06.jpg",
-      "fallbackUrl": "https://raw.githubusercontent.com/Mad07Maxs/VinylVault/main/images/clipfly_2026-10-28_15-39-06.jpg",
       "title": "clipfly 2026 10 28 15 39 06",
-      "tag": "GitHub (images/)",
+      "url": "https://raw.githubusercontent.com/Mad07Maxs/VinylVault/main/images/clipfly_2026-10-28_15-39-06.jpg",
       "fromGithubFolder": true
     }
   ],
@@ -35,5 +31,6 @@
   "slideshowActive": true,
   "slideshowSeconds": 15,
   "githubImageFolder": "images",
-  "activeCategory": "Alle"
+  "autoNightMode": true,
+  "manualNightOverride": true
 }
