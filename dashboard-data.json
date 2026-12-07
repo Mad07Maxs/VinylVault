@@ -4,6 +4,12 @@
   "lon": 8.07607,
   "images": [
     {
+      "id": "gh-e3891c1fdedfb46209b7a43b7c3c638fe0dabead",
+      "title": "PXL 20261107 151711080",
+      "url": "https://raw.githubusercontent.com/Mad07Maxs/VinylVault/main/images/PXL_20261107_151711080.jpg",
+      "fromGithubFolder": true
+    },
+    {
       "id": "gh-a1e03cd7298d7f25b2485edb52f0dc906567f8fd",
       "title": "PXL 20261124 171028990.MP",
       "url": "https://raw.githubusercontent.com/Mad07Maxs/VinylVault/main/images/PXL_20261124_171028990.MP.jpg",
@@ -32,5 +38,5 @@
   "slideshowSeconds": 15,
   "githubImageFolder": "images",
   "autoNightMode": true,
-  "manualNightOverride": false
+  "manualNightOverride": true
 }
