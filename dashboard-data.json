@@ -1,25 +1,27 @@
 {
-  "city": "Achern",
-  "lat": 48.63115,
-  "lon": 8.07607,
+  "city": "Karlsruhe",
+  "lat": 49.0069,
+  "lon": 8.4037,
   "images": [
     {
-      "id": "gh-e3891c1fdedfb46209b7a43b7c3c638fe0dabead",
-      "title": "PXL 20261107 151711080",
-      "url": "https://raw.githubusercontent.com/Mad07Maxs/VinylVault/main/images/PXL_20261107_151711080.jpg",
-      "fromGithubFolder": true
+      "id": "img-1",
+      "title": "Nordische Küste im Nebel",
+      "url": "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1920&q=80"
     },
     {
-      "id": "gh-a1e03cd7298d7f25b2485edb52f0dc906567f8fd",
-      "title": "PXL 20261124 171028990.MP",
-      "url": "https://raw.githubusercontent.com/Mad07Maxs/VinylVault/main/images/PXL_20261124_171028990.MP.jpg",
-      "fromGithubFolder": true
+      "id": "img-2",
+      "title": "Bergpanorama bei Dämmerung",
+      "url": "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1920&q=80"
     },
     {
-      "id": "gh-f456e1abdd797ccef0bcaf137d9a0546629fdede",
-      "title": "clipfly 2026 10 28 15 39 06",
-      "url": "https://raw.githubusercontent.com/Mad07Maxs/VinylVault/main/images/clipfly_2026-10-28_15-39-06.jpg",
-      "fromGithubFolder": true
+      "id": "img-3",
+      "title": "Ruhiger Nadelwald",
+      "url": "https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=1920&q=80"
+    },
+    {
+      "id": "img-4",
+      "title": "Sternenhimmel über den Alpen",
+      "url": "https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=1920&q=80"
     }
   ],
   "apps": [
@@ -27,16 +29,42 @@
       "id": "app-vinylvault",
       "name": "VinylVault",
       "url": "./index.html",
-      "description": "Schallplatten-Archiv, A–Z Sortierung & CCD-Scanner Leaderboard",
-      "category": "Musik & Medien",
-      "color": "amber",
+      "category": "Musik",
       "icon": "disc-3",
+      "description": "Schallplatten-Sammlung, CCD-Scanner & Meistgehört-Leaderboard.",
       "featured": true
+    },
+    {
+      "id": "app-github",
+      "name": "GitHub",
+      "url": "https://github.com",
+      "category": "Entwicklung",
+      "icon": "code-2",
+      "description": "Repositories, GitHub Pages & Commits verwalten.",
+      "featured": false
+    },
+    {
+      "id": "app-discogs",
+      "name": "Discogs",
+      "url": "https://www.discogs.com",
+      "category": "Musik",
+      "icon": "disc-3",
+      "description": "Pressungen, Barcodes & Release-Infos nachschlagen.",
+      "featured": false
+    },
+    {
+      "id": "app-calendar",
+      "name": "Google Kalender",
+      "url": "https://calendar.google.com",
+      "category": "Alltag",
+      "icon": "sticky-note",
+      "description": "Termine, Ereignisse & Wochenplanung im Blick.",
+      "featured": false
     }
   ],
   "slideshowActive": true,
-  "slideshowSeconds": 15,
+  "slideshowSeconds": 8,
   "githubImageFolder": "images",
-  "autoNightMode": false,
+  "autoNightMode": true,
   "manualNightOverride": false
 }
