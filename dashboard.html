@@ -1,0 +1,1665 @@
+<!DOCTYPE html>
+<html lang="de" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HomeHub – Vollbild Dashboard</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Space Grotesk -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Space Grotesk', 'sans-serif'],
+                    },
+                    colors: {
+                        hub: {
+                            950: '#0b0d11',
+                            900: '#12151c',
+                            850: '#171b24',
+                            800: '#1f2430',
+                            700: '#2c3342',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Sanfte Einblend-Animation */
+        .fade-in {
+            animation: fadeIn 0.25s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.97) translateY(6px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        /* Vollbild-Hintergrundbild Übergang + leichter Ken-Burns-Zoom */
+        .bg-slide {
+            transition: opacity 1.4s ease-in-out, transform 16s ease-out;
+        }
+
+        /* Text-Schatten für perfekte Lesbarkeit auf jedem Hintergrundbild */
+        .text-glow {
+            text-shadow: 0 4px 24px rgba(0, 0, 0, 0.75);
+        }
+    </style>
+</head>
+<body class="bg-hub-950 text-zinc-100 font-sans h-screen w-screen overflow-hidden relative select-none selection:bg-amber-500 selection:text-hub-950">
+
+    <!-- ===================================================================== -->
+    <!-- VOLLBILD BILDER-HINTERGRUND / DIASHOW (ZWEI EBENEN FÜR CROSSFADE)    -->
+    <!-- ===================================================================== -->
+    <div class="fixed inset-0 z-0 bg-hub-950 overflow-hidden">
+        <img
+            id="galleryBgLayer0"
+            src=""
+            alt="Vollbild Hintergrund Ebene 1"
+            onerror="handleGalleryImageError(this)"
+            class="bg-slide absolute inset-0 w-full h-full object-cover scale-105 opacity-100"
+        >
+        <img
+            id="galleryBgLayer1"
+            src=""
+            alt="Vollbild Hintergrund Ebene 2"
+            onerror="handleGalleryImageError(this)"
+            class="bg-slide absolute inset-0 w-full h-full object-cover scale-100 opacity-0"
+        >
+        <!-- Edle Vignette & Abdunkelung für maximale Lesbarkeit von Uhr & Wetter -->
+        <div class="absolute inset-0 bg-gradient-to-b from-black/50 via-black/25 to-black/75 pointer-events-none"></div>
+        <div class="absolute inset-0 bg-radial from-transparent to-black/50 pointer-events-none"></div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- TOAST BENACHRICHTIGUNGEN                                              -->
+    <!-- ===================================================================== -->
+    <div id="toastContainer" class="fixed top-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-[calc(100%-2.5rem)] pointer-events-none"></div>
+
+    <!-- ===================================================================== -->
+    <!-- VOLLBILD OVERLAY: UHRZEIT, WETTER & SCHWEBENDE STEUERUNG              -->
+    <!-- ===================================================================== -->
+    <main class="relative z-10 h-full w-full flex flex-col justify-between p-5 sm:p-8 lg:p-12">
+
+        <!-- OBERER BEREICH: DEZENTER BILD-INDIKATOR & EINSTELLUNGS-BUTTON -->
+        <div class="flex items-center justify-between gap-4">
+            <!-- Bild-Titel & Diashow-Steuerung -->
+            <div class="flex items-center gap-2 bg-black/35 hover:bg-black/55 backdrop-blur-md border border-white/10 rounded-full px-3.5 py-1.5 transition">
+                <button onclick="prevImage()" title="Vorheriges Bild" class="text-zinc-300 hover:text-amber-400 transition p-0.5">
+                    <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                </button>
+                <button onclick="toggleSlideshow()" id="slideshowToggleBtn" title="Diashow pausieren/fortsetzen" class="text-amber-400 hover:text-amber-300 transition p-0.5">
+                    <i data-lucide="pause" id="slideshowIcon" class="w-3.5 h-3.5"></i>
+                </button>
+                <button onclick="nextImage()" title="Nächstes Bild" class="text-zinc-300 hover:text-amber-400 transition p-0.5">
+                    <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                </button>
+                <span class="h-3.5 w-px bg-white/15 mx-1"></span>
+                <span id="galleryTitle" class="text-xs font-medium text-zinc-200 max-w-[160px] sm:max-w-xs truncate">
+                    Lade Bild...
+                </span>
+                <span id="galleryCounter" class="text-[11px] font-mono text-zinc-400 ml-1">1/4</span>
+            </div>
+
+            <!-- Schnell-Einstellungen Button (Bilder & Wetter-Ort) -->
+            <div class="flex items-center gap-2">
+                <button
+                    onclick="openSettingsModal('github')"
+                    title="GitHub Repository Sync Status"
+                    class="flex items-center gap-2 px-3 py-2 rounded-full bg-black/35 hover:bg-black/65 backdrop-blur-md border border-white/10 text-xs font-medium text-zinc-200 hover:text-amber-400 transition shadow-lg"
+                >
+                    <span id="ghDashDot" class="w-2 h-2 rounded-full bg-zinc-500"></span>
+                    <i data-lucide="github" class="w-3.5 h-3.5"></i>
+                    <span id="ghDashStatusLabel" class="hidden sm:inline">Lokal</span>
+                </button>
+                <button
+                    onclick="openSettingsModal()"
+                    title="Hintergrundbilder & Wetter-Ort anpassen"
+                    class="p-2.5 rounded-full bg-black/35 hover:bg-black/65 backdrop-blur-md border border-white/10 text-zinc-200 hover:text-amber-400 transition shadow-lg"
+                >
+                    <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- ZENTRUM: GROSSE VOLLBILD-UHRZEIT & DATUM -->
+        <div class="my-auto flex flex-col items-center text-center pointer-events-none px-2">
+            <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-black/30 backdrop-blur-md border border-white/10 text-xs sm:text-sm font-medium text-amber-400 mb-3">
+                <span id="greetingBadge">Guten Tag</span>
+                <span class="text-white/25">•</span>
+                <span id="calendarWeekBadge" class="text-zinc-300 font-mono">KW --</span>
+            </div>
+
+            <div class="flex items-baseline justify-center gap-2 sm:gap-3 text-glow">
+                <span id="liveClock" class="font-display text-7xl sm:text-8xl md:text-9xl font-bold tracking-tight text-white">00:00</span>
+                <span id="liveSeconds" class="font-display text-2xl sm:text-4xl font-semibold text-amber-400">00</span>
+            </div>
+
+            <p id="liveDate" class="text-base sm:text-xl font-medium text-zinc-200 mt-2 text-glow">
+                Lade Datum...
+            </p>
+        </div>
+
+        <!-- UNTERER BEREICH: SCHWEBENDES WETTER-WIDGET & APPS-POPUP-BUTTON -->
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+
+            <!-- Wetter-Widget (unten links) -->
+            <div class="bg-black/40 hover:bg-black/55 backdrop-blur-xl border border-white/10 rounded-3xl p-4 sm:p-5 shadow-2xl max-w-md w-full sm:w-auto transition">
+                <div class="flex items-center justify-between gap-6">
+                    <div class="flex items-center gap-3.5">
+                        <div id="weatherIconBox" class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-sky-500/15 border border-sky-400/25 flex items-center justify-center text-sky-400 shrink-0">
+                            <i data-lucide="cloud-sun" class="w-7 h-7"></i>
+                        </div>
+                        <div>
+                            <div class="flex items-baseline gap-1.5">
+                                <span id="weatherTemp" class="font-display text-3xl sm:text-4xl font-bold text-white">--</span>
+                                <span class="text-lg font-semibold text-sky-400">°C</span>
+                                <span class="text-xs text-zinc-400 ml-1" id="weatherMinMax">--° / --°</span>
+                            </div>
+                            <p id="weatherCondition" class="text-xs sm:text-sm font-medium text-zinc-200">Lade Wetter...</p>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col items-end gap-1">
+                        <button onclick="openSettingsModal('weather')" class="inline-flex items-center gap-1 text-xs font-semibold text-zinc-300 hover:text-amber-400 transition" title="Standort ändern">
+                            <i data-lucide="map-pin" class="w-3.5 h-3.5 text-amber-400"></i>
+                            <span id="weatherCityLabel">Karlsruhe</span>
+                        </button>
+                        <button onclick="fetchWeather(true)" class="inline-flex items-center gap-1 text-[11px] text-zinc-400 hover:text-white transition" title="Wetter aktualisieren">
+                            <span id="weatherRefreshSpinner" class="inline-flex items-center justify-center">
+                                <i data-lucide="refresh-cw" class="w-3 h-3"></i>
+                            </span>
+                            <span>Aktualisieren</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Details & 3-Tage-Vorschau -->
+                <div class="mt-3 pt-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-3 text-[11px] text-zinc-300">
+                    <div class="flex items-center gap-3">
+                        <span>Gefühlt: <strong id="weatherFeelsLike" class="text-white">--°C</strong></span>
+                        <span>Wind: <strong id="weatherWind" class="text-white">-- km/h</strong></span>
+                    </div>
+                    <div id="weatherForecastRow" class="flex items-center gap-1.5"></div>
+                </div>
+            </div>
+
+            <!-- Rechts unten: Thumbnail-Leiste & Apps-Popup-Button -->
+            <div class="flex flex-col items-end gap-3">
+                <div id="galleryThumbnails" class="hidden md:flex items-center gap-1.5 bg-black/35 backdrop-blur-md border border-white/10 p-1.5 rounded-2xl"></div>
+
+                <button
+                    onclick="openAppsPopup()"
+                    class="group flex items-center gap-3 px-5 py-3.5 rounded-2xl bg-amber-500 hover:bg-amber-400 text-hub-950 font-display font-bold text-sm sm:text-base shadow-2xl shadow-amber-500/25 transition-all active:scale-95"
+                >
+                    <i data-lucide="layout-grid" class="w-5 h-5 group-hover:rotate-12 transition-transform"></i>
+                    <span>Apps öffnen</span>
+                    <kbd class="hidden sm:inline-block px-1.5 py-0.5 text-[10px] font-mono font-semibold bg-hub-950/20 text-hub-950 rounded-md">SPACE</kbd>
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- POPUP MODAL: APP-LAUNCHER (VINYLVAULT & WEITERE TOOLS)                -->
+    <!-- ===================================================================== -->
+    <div id="appsPopupModal" onclick="handleBackdropClose(event, 'appsPopupModal')" class="hidden fixed inset-0 z-40 bg-black/75 backdrop-blur-md flex items-center justify-center p-4 sm:p-6">
+        <div class="bg-hub-900/95 border border-zinc-700/80 rounded-3xl max-w-4xl w-full max-h-[88vh] flex flex-col shadow-2xl fade-in overflow-hidden">
+
+            <!-- Popup Kopfzeile -->
+            <div class="p-5 sm:p-6 border-b border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-2xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400">
+                        <i data-lucide="compass" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h2 class="font-display text-xl sm:text-2xl font-bold text-white">Meine Apps & Tools</h2>
+                        <p class="text-xs text-zinc-400">Wähle eine Anwendung zum Starten oder füge neue Tools hinzu.</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2 self-end sm:self-auto">
+                    <button onclick="openAddAppModal()" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-hub-950 font-bold text-xs flex items-center gap-1.5 transition shadow-md shadow-amber-500/15">
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                        <span>App hinzufügen</span>
+                    </button>
+                    <button onclick="closeAppsPopup()" title="Schließen (ESC)" class="p-2 rounded-xl bg-hub-850 hover:bg-hub-800 border border-zinc-700 text-zinc-300 hover:text-white transition">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Filter-Leiste im Popup -->
+            <div class="px-5 sm:px-6 pt-4 flex items-center justify-between gap-2 overflow-x-auto">
+                <div id="categoryFilterBar" class="flex items-center gap-1.5 bg-hub-950 border border-zinc-800 p-1 rounded-xl"></div>
+            </div>
+
+            <!-- Scrollbares App-Kachel-Grid -->
+            <div class="p-5 sm:p-6 overflow-y-auto flex-1">
+                <div id="appsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL: NEUE APP / TOOL HINZUFÜGEN ODER BEARBEITEN                     -->
+    <!-- ===================================================================== -->
+    <div id="appModal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-hub-900 border border-zinc-800 rounded-2xl max-w-md w-full p-6 shadow-2xl fade-in space-y-5">
+            <div class="flex items-center justify-between pb-3 border-b border-zinc-800">
+                <h3 id="appModalTitle" class="font-display text-lg font-bold text-white">App zum Launcher hinzufügen</h3>
+                <button onclick="closeAppModal()" class="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-hub-800">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form id="appForm" onsubmit="saveApp(event)" class="space-y-4">
+                <input type="hidden" id="editAppId">
+
+                <div>
+                    <label for="appNameInput" class="block text-xs font-semibold uppercase tracking-wider text-zinc-300 mb-1.5">
+                        App-Name <span class="text-amber-500">*</span>
+                    </label>
+                    <input type="text" id="appNameInput" required placeholder="z.B. VinylVault" class="w-full px-3.5 py-2.5 bg-hub-950 border border-zinc-800 focus:border-amber-500 rounded-xl text-sm text-white placeholder-zinc-600 focus:outline-none">
+                </div>
+
+                <div>
+                    <label for="appUrlInput" class="block text-xs font-semibold uppercase tracking-wider text-zinc-300 mb-1.5">
+                        URL / Dateipfad <span class="text-amber-500">*</span>
+                    </label>
+                    <input type="text" id="appUrlInput" required placeholder="z.B. ./index.html oder https://..." class="w-full px-3.5 py-2.5 bg-hub-950 border border-zinc-800 focus:border-amber-500 rounded-xl text-sm font-mono text-amber-300 placeholder-zinc-600 focus:outline-none">
+                    <p class="text-[11px] text-zinc-500 mt-1">Tipp: Wenn VinylVault im selben GitHub-Repo liegt, nutze einfach <code class="text-zinc-300">./index.html</code>.</p>
+                </div>
+
+                <div>
+                    <label for="appDescInput" class="block text-xs font-semibold uppercase tracking-wider text-zinc-300 mb-1.5">
+                        Kurzbeschreibung
+                    </label>
+                    <input type="text" id="appDescInput" placeholder="z.B. Schallplatten-Sammlung & CCD-Scanner" class="w-full px-3.5 py-2.5 bg-hub-950 border border-zinc-800 focus:border-amber-500 rounded-xl text-sm text-white placeholder-zinc-600 focus:outline-none">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label for="appCategoryInput" class="block text-xs font-semibold uppercase tracking-wider text-zinc-300 mb-1.5">
+                            Kategorie
+                        </label>
+                        <select id="appCategoryInput" class="w-full px-3 py-2.5 bg-hub-950 border border-zinc-800 focus:border-amber-500 rounded-xl text-sm text-white focus:outline-none">
+                            <option value="Musik & Medien">Musik & Medien</option>
+                            <option value="Tools">Tools</option>
+                            <option value="Produktivität">Produktivität</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="appColorInput" class="block text-xs font-semibold uppercase tracking-wider text-zinc-300 mb-1.5">
+                            Akzentfarbe
+                        </label>
+                        <select id="appColorInput" class="w-full px-3 py-2.5 bg-hub-950 border border-zinc-800 focus:border-amber-500 rounded-xl text-sm text-white focus:outline-none">
+                            <option value="amber">Amber / Gold</option>
+                            <option value="sky">Himmelblau</option>
+                            <option value="emerald">Smaragdgrün</option>
+                            <option value="violet">Violett</option>
+                            <option value="rose">Koralle / Rot</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label for="appIconInput" class="block text-xs font-semibold uppercase tracking-wider text-zinc-300 mb-1.5">
+                        Icon auswählen
+                    </label>
+                    <select id="appIconInput" class="w-full px-3.5 py-2.5 bg-hub-950 border border-zinc-800 focus:border-amber-500 rounded-xl text-sm text-white focus:outline-none">
+                        <option value="disc-3">Schallplatte (Vinyl)</option>
+                        <option value="music">Musiknote</option>
+                        <option value="radio">Radio / Stream</option>
+                        <option value="wrench">Werkzeug / Tool</option>
+                        <option value="terminal">Code / Terminal</option>
+                        <option value="bookmark">Lesezeichen / Web</option>
+                        <option value="calculator">Rechner / Finanzen</option>
+                        <option value="cloud">Cloud / Speicher</option>
+                        <option value="sparkles">KI / Assistent</option>
+                    </select>
+                </div>
+
+                <div class="flex justify-end gap-2.5 pt-3 border-t border-zinc-800">
+                    <button type="button" onclick="closeAppModal()" class="px-4 py-2.5 rounded-xl bg-hub-850 hover:bg-hub-800 text-zinc-300 text-xs font-medium transition">
+                        Abbrechen
+                    </button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-hub-950 font-bold text-xs transition shadow-lg shadow-amber-500/20">
+                        Speichern
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL: EINSTELLUNGEN (WETTER-ORT & HINTERGRUNDBILDER)                 -->
+    <!-- ===================================================================== -->
+    <div id="settingsModal" onclick="handleBackdropClose(event, 'settingsModal')" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-hub-900 border border-zinc-800 rounded-2xl max-w-xl w-full p-6 shadow-2xl fade-in space-y-6 my-8">
+            <div class="flex items-center justify-between pb-3 border-b border-zinc-800">
+                <h3 class="font-display text-xl font-bold text-white flex items-center gap-2">
+                    <i data-lucide="sliders-horizontal" class="w-5 h-5 text-amber-400"></i>
+                    <span>Vollbild-Dashboard anpassen</span>
+                </h3>
+                <button onclick="closeSettingsModal()" class="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-hub-800">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- 1. Wetter-Standort -->
+            <div class="space-y-2.5">
+                <label class="block text-xs font-semibold uppercase tracking-wider text-zinc-300">
+                    Wetter-Standort (Stadt eingeben)
+                </label>
+                <div class="flex gap-2">
+                    <input type="text" id="citySearchInput" placeholder="z.B. Karlsruhe, Berlin, München..." class="flex-1 px-3.5 py-2.5 bg-hub-950 border border-zinc-800 focus:border-sky-400 rounded-xl text-sm text-white placeholder-zinc-600 focus:outline-none">
+                    <button type="button" onclick="updateWeatherCity()" class="px-4 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-hub-950 font-bold text-xs transition">
+                        Ort setzen
+                    </button>
+                </div>
+            </div>
+
+            <!-- 2. Vollbild-Bilder verwalten -->
+            <div class="space-y-3 pt-4 border-t border-zinc-800">
+                <div class="flex items-center justify-between">
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-zinc-300">
+                        Vollbild-Hintergrundbilder & Diashow
+                    </label>
+                    <button type="button" onclick="resetDefaultImages()" class="text-[11px] text-zinc-400 hover:text-amber-400 underline">
+                        Standardbilder wiederherstellen
+                    </button>
+                </div>
+
+                <!-- Diashow-Geschwindigkeit -->
+                <div class="bg-hub-950 border border-zinc-800 rounded-xl p-3 space-y-2">
+                    <div class="flex items-center justify-between text-xs">
+                        <span class="text-zinc-300 font-medium flex items-center gap-1.5">
+                            <i data-lucide="timer" class="w-3.5 h-3.5 text-amber-400"></i>
+                            <span>Wechsel-Geschwindigkeit</span>
+                        </span>
+                        <span id="slideshowSpeedValue" class="font-mono font-bold text-amber-400">8 Sek.</span>
+                    </div>
+                    <input
+                        type="range"
+                        id="slideshowSpeedSlider"
+                        min="3"
+                        max="60"
+                        step="1"
+                        value="8"
+                        oninput="updateSlideshowSpeed(this.value)"
+                        class="w-full accent-amber-500 cursor-pointer"
+                    >
+                    <div class="flex justify-between text-[10px] text-zinc-500 font-mono">
+                        <span>3s (Schnell)</span>
+                        <span>15s</span>
+                        <span>30s</span>
+                        <span>60s (Ruhig)</span>
+                    </div>
+                </div>
+
+                <!-- GitHub Bilder-Ordner laden & Upload -->
+                <div class="bg-hub-950 border border-zinc-800 rounded-xl p-3 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-medium text-zinc-200 flex items-center gap-1.5">
+                            <i data-lucide="folder-git-2" class="w-3.5 h-3.5 text-amber-400"></i>
+                            <span>Bilder aus GitHub-Ordner laden</span>
+                        </span>
+                        <span id="ghFolderCountBadge" class="text-[11px] text-zinc-500">Ordner im Repo</span>
+                    </div>
+                    <div class="flex gap-2">
+                        <input
+                            type="text"
+                            id="ghImageFolderInput"
+                            value="images"
+                            placeholder="Ordnername z.B. images"
+                            class="flex-1 px-3 py-1.5 bg-hub-900 border border-zinc-800 focus:border-amber-500 rounded-lg text-xs font-mono text-zinc-200 focus:outline-none"
+                        >
+                        <button type="button" onclick="syncImagesFromGithubFolder(false)" class="px-3 py-1.5 rounded-lg bg-hub-850 hover:bg-hub-800 border border-zinc-700 text-xs font-semibold text-amber-400 transition whitespace-nowrap flex items-center gap-1">
+                            <i data-lucide="refresh-cw" class="w-3 h-3"></i>
+                            <span>Ordner laden</span>
+                        </button>
+                    </div>
+                    <div class="flex items-center justify-between gap-2 pt-1">
+                        <label class="flex-1 cursor-pointer flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-300 text-xs font-semibold transition">
+                            <i data-lucide="upload-cloud" class="w-3.5 h-3.5"></i>
+                            <span id="ghUploadLabel">Foto(s) direkt in GitHub-Ordner hochladen</span>
+                            <input type="file" id="ghImageUploadInput" accept="image/*" multiple onchange="uploadImagesToGithubFolder(event)" class="hidden">
+                        </label>
+                    </div>
+                    <p class="text-[11px] text-zinc-500 leading-snug">
+                        Du kannst Bilder entweder direkt auf GitHub in den Ordner <code class="text-zinc-300">images/</code> legen oder hier auswählen und hochladen.
+                    </p>
+                </div>
+
+                <!-- Manuelle Bild-URL hinzufügen -->
+                <form onsubmit="addGalleryImage(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                    <input type="url" id="newImageUrlInput" required placeholder="Oder Bild-URL (https://...)" class="sm:col-span-6 px-3 py-2 bg-hub-950 border border-zinc-800 focus:border-amber-500 rounded-xl text-xs text-white placeholder-zinc-600 focus:outline-none">
+                    <input type="text" id="newImageTitleInput" required placeholder="Titel / Beschreibung" class="sm:col-span-4 px-3 py-2 bg-hub-950 border border-zinc-800 focus:border-amber-500 rounded-xl text-xs text-white placeholder-zinc-600 focus:outline-none">
+                    <button type="submit" class="sm:col-span-2 px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-hub-950 font-bold text-xs transition">
+                        + URL
+                    </button>
+                </form>
+
+                <!-- Liste der aktuellen Galerie-Bilder -->
+                <div id="settingsImageList" class="max-h-40 overflow-y-auto space-y-2 pr-1"></div>
+            </div>
+
+                <form onsubmit="addGalleryImage(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                    <input type="url" id="newImageUrlInput" required placeholder="Bild-URL (https://...)" class="sm:col-span-6 px-3 py-2 bg-hub-950 border border-zinc-800 focus:border-amber-500 rounded-xl text-xs text-white placeholder-zinc-600 focus:outline-none">
+                    <input type="text" id="newImageTitleInput" required placeholder="Titel / Beschreibung" class="sm:col-span-4 px-3 py-2 bg-hub-950 border border-zinc-800 focus:border-amber-500 rounded-xl text-xs text-white placeholder-zinc-600 focus:outline-none">
+                    <button type="submit" class="sm:col-span-2 px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-hub-950 font-bold text-xs transition">
+                        + Bild
+                    </button>
+                </form>
+
+                <!-- Liste der aktuellen Galerie-Bilder -->
+                <div id="settingsImageList" class="max-h-48 overflow-y-auto space-y-2 pr-1"></div>
+            </div>
+
+            <!-- 3. GitHub Pages Sync (nutzt automatisch die VinylVault-Verbindung falls vorhanden) -->
+            <div class="space-y-3 pt-4 border-t border-zinc-800">
+                <div class="flex items-center justify-between">
+                    <label class="text-xs font-semibold uppercase tracking-wider text-zinc-300 flex items-center gap-1.5">
+                        <i data-lucide="github" class="w-4 h-4 text-amber-400"></i>
+                        <span>GitHub Pages Sync (dashboard-data.json)</span>
+                    </label>
+                    <span id="ghSettingsBadge" class="text-[11px] font-medium text-zinc-400">Nicht verbunden</span>
+                </div>
+                <p class="text-xs text-zinc-400">
+                    Wenn du in <strong>VinylVault</strong> bereits deinen GitHub-Token hinterlegt hast, wird er automatisch hier mitgenutzt. Alternativ kannst du die Daten hier eintragen:
+                </p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <input type="text" id="dashGhOwner" placeholder="GitHub Benutzername" class="px-3 py-2 bg-hub-950 border border-zinc-800 focus:border-amber-500 rounded-xl text-xs text-white placeholder-zinc-600 focus:outline-none">
+                    <input type="text" id="dashGhRepo" placeholder="Repository-Name (z.B. vinyl-archiv)" class="px-3 py-2 bg-hub-950 border border-zinc-800 focus:border-amber-500 rounded-xl text-xs text-white placeholder-zinc-600 focus:outline-none">
+                </div>
+                <div class="flex gap-2">
+                    <input type="password" id="dashGhToken" placeholder="GitHub Token (github_pat_...)" class="flex-1 px-3 py-2 bg-hub-950 border border-zinc-800 focus:border-amber-500 rounded-xl text-xs font-mono text-amber-300 placeholder-zinc-600 focus:outline-none">
+                    <button type="button" onclick="saveDashboardGithubConfig()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-hub-950 font-bold text-xs transition whitespace-nowrap">
+                        Verbinden & Sync
+                    </button>
+                </div>
+            </div>
+
+            <div class="flex justify-end pt-3 border-t border-zinc-800">
+                <button onclick="closeSettingsModal()" class="px-5 py-2.5 rounded-xl bg-hub-850 hover:bg-hub-800 text-white text-xs font-semibold transition">
+                    Fertig
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- JAVASCRIPT LOGIK                                                      -->
+    <!-- ===================================================================== -->
+    <script>
+        // =====================================================================
+        // 1. KONSTANTEN & STANDARDDATEN
+        // =====================================================================
+        const DASHBOARD_STORAGE_KEY = 'homehub_dashboard_state_v1';
+        const SHARED_GITHUB_CONFIG_KEY = 'vinylvault_github_config_v1';
+        const DASHBOARD_GH_PATH = 'dashboard-data.json';
+
+        const DEFAULT_IMAGES = [
+            {
+                id: 'img-1',
+                url: 'https://images.unsplash.com/photo-1603048588665-791ca8aea617?auto=format&fit=crop&w=1920&q=85',
+                title: 'Vinyl-Plattenspieler & analoger Klang',
+                tag: 'Musik & Leidenschaft'
+            },
+            {
+                id: 'img-2',
+                url: 'https://images.unsplash.com/photo-1511379938547-c1f69419868d?auto=format&fit=crop&w=1920&q=85',
+                title: 'Studio-Atmosphäre & Instrumente',
+                tag: 'Sound & Studio'
+            },
+            {
+                id: 'img-3',
+                url: 'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?auto=format&fit=crop&w=1920&q=85',
+                title: 'Live-Konzert & Lichtstimmung',
+                tag: 'Bühne & Energie'
+            },
+            {
+                id: 'img-4',
+                url: 'https://images.unsplash.com/photo-1507838153414-b4b713384a76?auto=format&fit=crop&w=1920&q=85',
+                title: 'Schallplatten-Archiv & Klassiker',
+                tag: 'Sammlung'
+            }
+        ];
+
+        const DEFAULT_APPS = [
+            {
+                id: 'app-vinylvault',
+                name: 'VinylVault',
+                url: './index.html',
+                description: 'Schallplatten-Archiv, A–Z Sortierung & CCD-Scanner Leaderboard',
+                category: 'Musik & Medien',
+                color: 'amber',
+                icon: 'disc-3',
+                featured: true
+            },
+            {
+                id: 'app-discogs',
+                name: 'Discogs Marktplatz',
+                url: 'https://www.discogs.com',
+                description: 'Pressungen, Barcodes & Sammlerwerte nachschlagen',
+                category: 'Musik & Medien',
+                color: 'sky',
+                icon: 'music',
+                featured: false
+            },
+            {
+                id: 'app-github',
+                name: 'GitHub Repositories',
+                url: 'https://github.com',
+                description: 'Projekte, GitHub Pages & Vinyl-Datenbank verwalten',
+                category: 'Tools',
+                color: 'violet',
+                icon: 'terminal',
+                featured: false
+            },
+            {
+                id: 'app-radio',
+                name: 'Radio Paradise',
+                url: 'https://radioparadise.com',
+                description: 'Kuratierter Webradio-Stream in verlustfreier Qualität',
+                category: 'Musik & Medien',
+                color: 'emerald',
+                icon: 'radio',
+                featured: false
+            },
+            {
+                id: 'app-notes',
+                name: 'Notizen & Aufgaben',
+                url: 'https://keep.google.com',
+                description: 'Wunschliste für den nächsten Plattenladen-Besuch',
+                category: 'Produktivität',
+                color: 'rose',
+                icon: 'bookmark',
+                featured: false
+            },
+            {
+                id: 'app-speedtest',
+                name: 'Speedtest & Netzwerk',
+                url: 'https://fast.com',
+                description: 'Internet-Geschwindigkeit und Verbindung prüfen',
+                category: 'Tools',
+                color: 'sky',
+                icon: 'wrench',
+                featured: false
+            }
+        ];
+
+        let state = {
+            city: 'Karlsruhe',
+            lat: 49.0069,
+            lon: 8.4037,
+            images: [],
+            apps: [],
+            slideshowActive: true,
+            slideshowSeconds: 8,
+            githubImageFolder: 'images',
+            activeCategory: 'Alle'
+        };
+
+        let currentImageIndex = 0;
+        let activeBgLayer = 0;
+        let lastRenderedUrl = '';
+        let slideshowInterval = null;
+        let dashGithubSha = null;
+        let dashSyncTimer = null;
+
+        // =====================================================================
+        // 2. INITIALISIERUNG & TASTATUR-SHORTCUTS
+        // =====================================================================
+        window.onload = async function () {
+            loadDashboardState();
+            lucide.createIcons();
+
+            // Uhrzeit sofort starten und jede Sekunde aktualisieren
+            updateClock();
+            setInterval(updateClock, 1000);
+
+            // Wetter laden
+            fetchWeather(false);
+
+            // Vollbild-Bilder & App-Launcher rendern
+            renderGallery(true);
+            startSlideshowTimer();
+            renderApps();
+            updateDashGithubUI('idle');
+
+            // Falls GitHub-Verbindung (aus VinylVault oder Dashboard) aktiv ist, neuesten Stand & Ordner-Bilder laden
+            if (getSharedGithubConfig()) {
+                await pullDashboardFromGithub(true);
+                await syncImagesFromGithubFolder(true);
+            }
+
+            // Tastatur-Bedienung: Leertaste öffnet Apps-Popup, ESC schließt Popups, Pfeiltasten wechseln Bilder
+            document.addEventListener('keydown', (e) => {
+                const isInput = ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName);
+                if (isInput) return;
+
+                if (e.code === 'Space') {
+                    e.preventDefault();
+                    const popup = document.getElementById('appsPopupModal');
+                    if (popup.classList.contains('hidden')) {
+                        openAppsPopup();
+                    } else {
+                        closeAppsPopup();
+                    }
+                } else if (e.key === 'Escape') {
+                    closeAppsPopup();
+                    closeAppModal();
+                    closeSettingsModal();
+                } else if (e.key === 'ArrowRight') {
+                    nextImage();
+                } else if (e.key === 'ArrowLeft') {
+                    prevImage();
+                }
+            });
+        };
+
+        function loadDashboardState() {
+            try {
+                const raw = localStorage.getItem(DASHBOARD_STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    state = { ...state, ...parsed };
+                }
+            } catch (e) {
+                console.error('Fehler beim Laden des Dashboard-Status:', e);
+            }
+
+            if (!state.slideshowSeconds || state.slideshowSeconds < 3) {
+                state.slideshowSeconds = 8;
+            }
+            if (!state.githubImageFolder) {
+                state.githubImageFolder = 'images';
+            }
+            if (!Array.isArray(state.images) || state.images.length === 0) {
+                state.images = JSON.parse(JSON.stringify(DEFAULT_IMAGES));
+            }
+            if (!Array.isArray(state.apps) || state.apps.length === 0) {
+                state.apps = JSON.parse(JSON.stringify(DEFAULT_APPS));
+            }
+        }
+
+        function saveDashboardState(syncCloud = true) {
+            try {
+                localStorage.setItem(DASHBOARD_STORAGE_KEY, JSON.stringify(state));
+            } catch (e) {
+                showToast('Konnte Einstellungen nicht lokal speichern.', 'error');
+            }
+            if (syncCloud && getSharedGithubConfig()) {
+                updateDashGithubUI('syncing');
+                clearTimeout(dashSyncTimer);
+                dashSyncTimer = setTimeout(() => pushDashboardToGithub(true), 1000);
+            }
+        }
+
+        // =====================================================================
+        // 3. LIVE-UHRZEIT, DATUM & KALENDERWOCHE
+        // =====================================================================
+        function updateClock() {
+            const now = new Date();
+            const hours = String(now.getHours()).padStart(2, '0');
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            const seconds = String(now.getSeconds()).padStart(2, '0');
+
+            const clockEl = document.getElementById('liveClock');
+            const secEl = document.getElementById('liveSeconds');
+            const dateEl = document.getElementById('liveDate');
+            const greetEl = document.getElementById('greetingBadge');
+            const kwEl = document.getElementById('calendarWeekBadge');
+
+            if (clockEl) clockEl.textContent = `${hours}:${minutes}`;
+            if (secEl) secEl.textContent = seconds;
+
+            if (dateEl) {
+                dateEl.textContent = now.toLocaleDateString('de-DE', {
+                    weekday: 'long',
+                    day: '2-digit',
+                    month: 'long',
+                    year: 'numeric'
+                });
+            }
+
+            if (greetEl) {
+                const h = now.getHours();
+                if (h < 5) greetEl.textContent = 'Gute Nacht';
+                else if (h < 11) greetEl.textContent = 'Guten Morgen';
+                else if (h < 18) greetEl.textContent = 'Guten Tag';
+                else greetEl.textContent = 'Guten Abend';
+            }
+
+            if (kwEl) {
+                kwEl.textContent = `KW ${getISOWeek(now)}`;
+            }
+        }
+
+        function getISOWeek(date) {
+            const tmp = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+            const dayNum = tmp.getUTCDay() || 7;
+            tmp.setUTCDate(tmp.getUTCDate() + 4 - dayNum);
+            const yearStart = new Date(Date.UTC(tmp.getUTCFullYear(), 0, 1));
+            return Math.ceil((((tmp - yearStart) / 86400000) + 1) / 7);
+        }
+
+        // =====================================================================
+        // 4. WETTER (OPEN-METEO API OHNE API-KEY)
+        // =====================================================================
+        function getWeatherMeta(code) {
+            if (code === 0) return { label: 'Klarer Himmel', icon: 'sun' };
+            if ([1, 2].includes(code)) return { label: 'Leicht bewölkt', icon: 'cloud-sun' };
+            if (code === 3) return { label: 'Bedeckt', icon: 'cloud' };
+            if ([45, 48].includes(code)) return { label: 'Nebel', icon: 'cloud-fog' };
+            if ([51, 53, 55, 56, 57].includes(code)) return { label: 'Nieselregen', icon: 'cloud-drizzle' };
+            if ([61, 63, 65, 66, 67, 80, 81, 82].includes(code)) return { label: 'Regen', icon: 'cloud-rain' };
+            if ([71, 73, 75, 77, 85, 86].includes(code)) return { label: 'Schnee', icon: 'snowflake' };
+            if ([95, 96, 99].includes(code)) return { label: 'Gewitter', icon: 'cloud-lightning' };
+            return { label: 'Wechselhaft', icon: 'cloud-sun' };
+        }
+
+        async function fetchWeather(showFeedback = false) {
+            const spinner = document.getElementById('weatherRefreshSpinner');
+            if (spinner) spinner.classList.add('animate-spin');
+
+            const cityLabel = document.getElementById('weatherCityLabel');
+            if (cityLabel) cityLabel.textContent = state.city || 'Karlsruhe';
+
+            const lat = state.lat ?? 49.0069;
+            const lon = state.lon ?? 8.4037;
+            const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=4`;
+
+            try {
+                const res = await fetch(url);
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const data = await res.json();
+
+                const curr = data.current || {};
+                const daily = data.daily || {};
+                const meta = getWeatherMeta(curr.weather_code ?? 1);
+
+                const tempEl = document.getElementById('weatherTemp');
+                const condEl = document.getElementById('weatherCondition');
+                const feelsEl = document.getElementById('weatherFeelsLike');
+                const windEl = document.getElementById('weatherWind');
+                const minMaxEl = document.getElementById('weatherMinMax');
+                const iconBox = document.getElementById('weatherIconBox');
+                const forecastRow = document.getElementById('weatherForecastRow');
+
+                if (tempEl) tempEl.textContent = Math.round(curr.temperature_2m ?? 0);
+                if (condEl) condEl.textContent = meta.label;
+                if (feelsEl) feelsEl.textContent = `${Math.round(curr.apparent_temperature ?? 0)}°C`;
+                if (windEl) windEl.textContent = `${Math.round(curr.wind_speed_10m ?? 0)} km/h`;
+
+                if (daily.temperature_2m_min && daily.temperature_2m_max && minMaxEl) {
+                    minMaxEl.textContent = `${Math.round(daily.temperature_2m_min[0])}° / ${Math.round(daily.temperature_2m_max[0])}°`;
+                }
+
+                if (iconBox) {
+                    iconBox.innerHTML = `<i data-lucide="${meta.icon}" class="w-7 h-7"></i>`;
+                }
+
+                if (forecastRow && Array.isArray(daily.time)) {
+                    const items = [];
+                    for (let i = 1; i < Math.min(4, daily.time.length); i++) {
+                        const d = new Date(daily.time[i] + 'T12:00:00');
+                        const dayName = d.toLocaleDateString('de-DE', { weekday: 'short' });
+                        const maxT = Math.round(daily.temperature_2m_max[i] ?? 0);
+                        const fMeta = getWeatherMeta(daily.weather_code[i] ?? 1);
+                        items.push(`
+                            <span class="px-2 py-0.5 rounded-lg bg-white/5 border border-white/10 inline-flex items-center gap-1">
+                                <span>${dayName}</span>
+                                <i data-lucide="${fMeta.icon}" class="w-3 h-3 text-sky-300"></i>
+                                <strong class="text-white">${maxT}°</strong>
+                            </span>
+                        `);
+                    }
+                    forecastRow.innerHTML = items.join('');
+                }
+
+                lucide.createIcons();
+                if (showFeedback) {
+                    showToast(`Wetter für ${state.city} aktualisiert.`, 'success');
+                }
+            } catch (err) {
+                console.error('Wetter-Fehler:', err);
+                const condEl = document.getElementById('weatherCondition');
+                if (condEl) condEl.textContent = 'Wetter aktuell nicht verfügbar';
+                if (showFeedback) {
+                    showToast('Wetter konnte nicht geladen werden.', 'error');
+                }
+            } finally {
+                if (spinner) spinner.classList.remove('animate-spin');
+            }
+        }
+
+        async function updateWeatherCity() {
+            const input = document.getElementById('citySearchInput');
+            const query = (input ? input.value : '').trim();
+            if (!query) return;
+
+            try {
+                const geoUrl = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(query)}&count=1&language=de&format=json`;
+                const res = await fetch(geoUrl);
+                const data = await res.json();
+
+                if (!data.results || data.results.length === 0) {
+                    showToast(`Ort „${query}“ wurde nicht gefunden.`, 'error');
+                    return;
+                }
+
+                const place = data.results[0];
+                state.city = place.name;
+                state.lat = place.latitude;
+                state.lon = place.longitude;
+                saveDashboardState();
+                await fetchWeather(true);
+                if (input) input.value = '';
+            } catch (e) {
+                showToast('Fehler bei der Ortssuche.', 'error');
+            }
+        }
+
+        // =====================================================================
+        // 4B. GEMEINSAME GITHUB-VERBINDUNG (MIT VINYLVAULT TEILBAR)
+        // =====================================================================
+        function getSharedGithubConfig() {
+            try {
+                const raw = localStorage.getItem(SHARED_GITHUB_CONFIG_KEY);
+                if (!raw) return null;
+                const cfg = JSON.parse(raw);
+                if (cfg && cfg.owner && cfg.repo && cfg.token) {
+                    return {
+                        owner: String(cfg.owner).trim(),
+                        repo: String(cfg.repo).trim(),
+                        branch: String(cfg.branch || 'main').trim(),
+                        token: String(cfg.token).trim()
+                    };
+                }
+            } catch (e) {
+                console.error(e);
+            }
+            return null;
+        }
+
+        function saveDashboardGithubConfig() {
+            const owner = document.getElementById('dashGhOwner').value.trim();
+            const repo = document.getElementById('dashGhRepo').value.trim();
+            const token = document.getElementById('dashGhToken').value.trim();
+
+            if (!owner || !repo || !token) {
+                showToast('Bitte Benutzername, Repo und Token ausfüllen.', 'error');
+                return;
+            }
+
+            let existing = {};
+            try {
+                existing = JSON.parse(localStorage.getItem(SHARED_GITHUB_CONFIG_KEY) || '{}');
+            } catch (_) {}
+
+            const updated = {
+                ...existing,
+                owner,
+                repo,
+                branch: existing.branch || 'main',
+                path: existing.path || 'vinyl-data.json',
+                token
+            };
+            localStorage.setItem(SHARED_GITHUB_CONFIG_KEY, JSON.stringify(updated));
+            dashGithubSha = null;
+            updateDashGithubUI('syncing');
+            pushDashboardToGithub(false);
+        }
+
+        function utf8ToBase64(str) {
+            const bytes = new TextEncoder().encode(str);
+            let binary = '';
+            for (let i = 0; i < bytes.byteLength; i++) {
+                binary += String.fromCharCode(bytes[i]);
+            }
+            return btoa(binary);
+        }
+
+        function base64ToUtf8(base64) {
+            const clean = base64.replace(/\s+/g, '');
+            const binary = atob(clean);
+            const bytes = new Uint8Array(binary.length);
+            for (let i = 0; i < binary.length; i++) {
+                bytes[i] = binary.charCodeAt(i);
+            }
+            return new TextDecoder().decode(bytes);
+        }
+
+        async function pullDashboardFromGithub(silent = false) {
+            const cfg = getSharedGithubConfig();
+            if (!cfg) return false;
+            updateDashGithubUI('syncing');
+
+            const apiUrl = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${DASHBOARD_GH_PATH}?ref=${encodeURIComponent(cfg.branch)}&_t=${Date.now()}`;
+            try {
+                const res = await fetch(apiUrl, {
+                    headers: {
+                        'Authorization': `Bearer ${cfg.token}`,
+                        'Accept': 'application/vnd.github+json'
+                    }
+                });
+                if (res.status === 404) {
+                    dashGithubSha = null;
+                    updateDashGithubUI('connected');
+                    return false;
+                }
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+                const data = await res.json();
+                dashGithubSha = data.sha;
+                if (data.content) {
+                    const parsed = JSON.parse(base64ToUtf8(data.content));
+                    if (parsed && typeof parsed === 'object') {
+                        state = {
+                            ...state,
+                            city: parsed.city || state.city,
+                            lat: parsed.lat ?? state.lat,
+                            lon: parsed.lon ?? state.lon,
+                            slideshowActive: parsed.slideshowActive ?? state.slideshowActive,
+                            slideshowSeconds: parsed.slideshowSeconds ?? state.slideshowSeconds,
+                            githubImageFolder: parsed.githubImageFolder || state.githubImageFolder,
+                            images: Array.isArray(parsed.images) && parsed.images.length ? parsed.images : state.images,
+                            apps: Array.isArray(parsed.apps) && parsed.apps.length ? parsed.apps : state.apps
+                        };
+                        localStorage.setItem(DASHBOARD_STORAGE_KEY, JSON.stringify(state));
+                        renderGallery(true);
+                        restartSlideshowTimer();
+                        renderApps();
+                        fetchWeather(false);
+                    }
+                }
+                updateDashGithubUI('connected');
+                if (!silent) showToast('Dashboard-Daten aus GitHub geladen.', 'success');
+                return true;
+            } catch (e) {
+                updateDashGithubUI('error');
+                if (!silent) showToast('GitHub Pull Fehler: ' + e.message, 'error');
+                return false;
+            }
+        }
+
+        async function pushDashboardToGithub(silent = true) {
+            const cfg = getSharedGithubConfig();
+            if (!cfg) return;
+            updateDashGithubUI('syncing');
+
+            const apiUrl = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${DASHBOARD_GH_PATH}`;
+            try {
+                if (!dashGithubSha) {
+                    const check = await fetch(`${apiUrl}?ref=${encodeURIComponent(cfg.branch)}&_t=${Date.now()}`, {
+                        headers: { 'Authorization': `Bearer ${cfg.token}`, 'Accept': 'application/vnd.github+json' }
+                    });
+                    if (check.ok) {
+                        const d = await check.json();
+                        dashGithubSha = d.sha;
+                    }
+                }
+
+                const payload = {
+                    message: 'HomeHub Dashboard Update',
+                    content: utf8ToBase64(JSON.stringify(state, null, 2)),
+                    branch: cfg.branch
+                };
+                if (dashGithubSha) payload.sha = dashGithubSha;
+
+                const putRes = await fetch(apiUrl, {
+                    method: 'PUT',
+                    headers: {
+                        'Authorization': `Bearer ${cfg.token}`,
+                        'Accept': 'application/vnd.github+json',
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(payload)
+                });
+                if (!putRes.ok) {
+                    const errData = await putRes.json().catch(() => ({}));
+                    throw new Error(errData.message || `HTTP ${putRes.status}`);
+                }
+                const out = await putRes.json();
+                if (out.content && out.content.sha) dashGithubSha = out.content.sha;
+                updateDashGithubUI('connected');
+                if (!silent) showToast('Dashboard mit GitHub synchronisiert!', 'success');
+            } catch (e) {
+                updateDashGithubUI('error');
+                showToast('GitHub Sync Fehler: ' + e.message, 'error');
+            }
+        }
+
+        function updateDashGithubUI(status) {
+            const cfg = getSharedGithubConfig();
+            const dot = document.getElementById('ghDashDot');
+            const label = document.getElementById('ghDashStatusLabel');
+            const badge = document.getElementById('ghSettingsBadge');
+
+            if (!cfg) {
+                if (dot) dot.className = 'w-2 h-2 rounded-full bg-zinc-500';
+                if (label) label.textContent = 'Lokal';
+                if (badge) badge.textContent = 'Nicht verbunden';
+                return;
+            }
+
+            if (status === 'syncing') {
+                if (dot) dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-ping';
+                if (label) label.textContent = 'Sync...';
+                if (badge) badge.textContent = 'Synchronisiert...';
+            } else if (status === 'error') {
+                if (dot) dot.className = 'w-2 h-2 rounded-full bg-rose-500';
+                if (label) label.textContent = 'Fehler';
+                if (badge) badge.textContent = 'Sync-Fehler';
+            } else {
+                if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+                if (label) label.textContent = `${cfg.owner}/${cfg.repo}`;
+                if (badge) badge.textContent = `Verbunden (${cfg.owner}/${cfg.repo})`;
+            }
+        }
+
+        // =====================================================================
+        // 5. VOLLBILD-BILDERGALERIE, CROSSFADE-ÜBERGANG & GITHUB-ORDNER
+        // =====================================================================
+        function renderGallery(instant = false) {
+            if (state.images.length === 0) {
+                state.images = JSON.parse(JSON.stringify(DEFAULT_IMAGES));
+            }
+            if (currentImageIndex >= state.images.length) {
+                currentImageIndex = 0;
+            }
+
+            const current = state.images[currentImageIndex];
+            const layer0 = document.getElementById('galleryBgLayer0');
+            const layer1 = document.getElementById('galleryBgLayer1');
+
+            if (layer0 && layer1) {
+                if (instant || !lastRenderedUrl) {
+                    layer0.src = current.url;
+                    layer0.alt = current.title;
+                    layer0.style.opacity = '1';
+                    layer0.style.transform = 'scale(1.06)';
+                    layer1.style.opacity = '0';
+                    activeBgLayer = 0;
+                    lastRenderedUrl = current.url;
+                } else if (lastRenderedUrl !== current.url) {
+                    // Weicher Crossfade zwischen den beiden Bildebenen
+                    const nextLayerIdx = activeBgLayer === 0 ? 1 : 0;
+                    const incoming = nextLayerIdx === 0 ? layer0 : layer1;
+                    const outgoing = activeBgLayer === 0 ? layer0 : layer1;
+
+                    incoming.style.transition = 'none';
+                    incoming.style.transform = 'scale(1.0)';
+                    incoming.style.opacity = '0';
+                    incoming.src = current.url;
+                    incoming.alt = current.title;
+
+                    // Reflow erzwingen, damit die Transition sauber startet
+                    void incoming.offsetWidth;
+
+                    incoming.style.transition = '';
+                    incoming.style.opacity = '1';
+                    incoming.style.transform = 'scale(1.06)';
+                    outgoing.style.opacity = '0';
+
+                    activeBgLayer = nextLayerIdx;
+                    lastRenderedUrl = current.url;
+                }
+            }
+
+            document.getElementById('galleryTitle').textContent = current.title;
+            document.getElementById('galleryCounter').textContent = `${currentImageIndex + 1}/${state.images.length}`;
+
+            // Mini-Thumbnails unten rechts
+            const thumbsContainer = document.getElementById('galleryThumbnails');
+            thumbsContainer.innerHTML = state.images.map((img, idx) => `
+                <button
+                    onclick="selectImage(${idx})"
+                    class="w-10 h-7 rounded-lg overflow-hidden border-2 transition shrink-0 ${idx === currentImageIndex ? 'border-amber-400 scale-105 shadow-md' : 'border-white/20 opacity-60 hover:opacity-100'}"
+                    title="${escapeHtml(img.title)}"
+                >
+                    <img src="${escapeHtml(img.url)}" alt="" class="w-full h-full object-cover" onerror="this.src='https://placehold.co/100x80/171b24/f59e0b?text=Bild'">
+                </button>
+            `).join('');
+
+            updateSlideshowButtonUI();
+        }
+
+        function selectImage(index) {
+            currentImageIndex = index;
+            renderGallery();
+            restartSlideshowTimer();
+        }
+
+        function nextImage() {
+            currentImageIndex = (currentImageIndex + 1) % state.images.length;
+            renderGallery();
+            restartSlideshowTimer();
+        }
+
+        function prevImage() {
+            currentImageIndex = (currentImageIndex - 1 + state.images.length) % state.images.length;
+            renderGallery();
+            restartSlideshowTimer();
+        }
+
+        function handleGalleryImageError(imgEl) {
+            if (imgEl) {
+                imgEl.src = 'https://placehold.co/1920x1080/0b0d11/f59e0b?text=Hintergrundbild';
+            }
+        }
+
+        function updateSlideshowSpeed(secondsVal) {
+            const sec = Math.max(3, Math.min(60, parseInt(secondsVal, 10) || 8));
+            state.slideshowSeconds = sec;
+            const label = document.getElementById('slideshowSpeedValue');
+            if (label) label.textContent = `${sec} Sek.`;
+            saveDashboardState();
+            restartSlideshowTimer();
+        }
+
+        function toggleSlideshow() {
+            state.slideshowActive = !state.slideshowActive;
+            saveDashboardState();
+            updateSlideshowButtonUI();
+            if (state.slideshowActive) {
+                startSlideshowTimer();
+            } else {
+                clearInterval(slideshowInterval);
+            }
+        }
+
+        function updateSlideshowButtonUI() {
+            const icon = document.getElementById('slideshowIcon');
+            if (icon) icon.setAttribute('data-lucide', state.slideshowActive ? 'pause' : 'play');
+            lucide.createIcons();
+        }
+
+        function startSlideshowTimer() {
+            clearInterval(slideshowInterval);
+            const delayMs = (parseInt(state.slideshowSeconds, 10) || 8) * 1000;
+            if (state.slideshowActive) {
+                slideshowInterval = setInterval(() => {
+                    currentImageIndex = (currentImageIndex + 1) % state.images.length;
+                    renderGallery();
+                }, delayMs);
+            }
+        }
+
+        function restartSlideshowTimer() {
+            if (state.slideshowActive) {
+                startSlideshowTimer();
+            }
+        }
+
+        // Bilder aus einem Ordner im verknüpften GitHub-Repository einlesen
+        async function syncImagesFromGithubFolder(silent = false) {
+            const cfg = getSharedGithubConfig();
+            const folderInput = document.getElementById('ghImageFolderInput');
+            const folder = (folderInput ? folderInput.value.trim() : state.githubImageFolder).replace(/^\/+|\/+$/g, '') || 'images';
+            state.githubImageFolder = folder;
+
+            if (!cfg) {
+                if (!silent) showToast('Bitte verbinde zuerst unten dein GitHub-Repository.', 'error');
+                return;
+            }
+
+            const apiUrl = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${folder.split('/').map(encodeURIComponent).join('/')}?ref=${encodeURIComponent(cfg.branch)}&_t=${Date.now()}`;
+
+            try {
+                const res = await fetch(apiUrl, {
+                    headers: {
+                        'Authorization': `Bearer ${cfg.token}`,
+                        'Accept': 'application/vnd.github+json'
+                    }
+                });
+
+                if (res.status === 404) {
+                    if (!silent) showToast(`Ordner „${folder}/“ existiert noch nicht im Repo – lade einfach ein Foto hoch!`, 'info');
+                    return;
+                }
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+                const items = await res.json();
+                if (!Array.isArray(items)) return;
+
+                const imageRegex = /\.(jpe?g|png|webp|gif|avif)$/i;
+                const repoImages = items
+                    .filter(item => item.type === 'file' && imageRegex.test(item.name))
+                    .map(item => ({
+                        id: 'gh-' + item.sha,
+                        // Relative URL funktioniert direkt auf GitHub Pages (und download_url als Fallback)
+                        url: `./${folder}/${encodeURIComponent(item.name)}`,
+                        fallbackUrl: item.download_url,
+                        title: item.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' '),
+                        tag: `GitHub (${folder}/)`,
+                        fromGithubFolder: true
+                    }));
+
+                const badge = document.getElementById('ghFolderCountBadge');
+                if (badge) badge.textContent = `${repoImages.length} Bilder in ${folder}/`;
+
+                if (repoImages.length > 0) {
+                    // Behalte manuell hinzugefügte URLs, ersetze alte GitHub-Ordner-Bilder (und Standardbilder, falls gewünscht)
+                    const customUrls = state.images.filter(img => !img.fromGithubFolder && !img.id.startsWith('img-'));
+                    state.images = [...repoImages, ...customUrls];
+                    currentImageIndex = 0;
+                    saveDashboardState(false);
+                    renderGallery(true);
+                    renderSettingsImageList();
+                    if (!silent) showToast(`${repoImages.length} Bilder aus „${folder}/“ geladen!`, 'success');
+                } else if (!silent) {
+                    showToast(`Keine Bilddateien im Ordner „${folder}/“ gefunden.`, 'info');
+                }
+            } catch (e) {
+                if (!silent) showToast('Fehler beim Lesen des GitHub-Ordners: ' + e.message, 'error');
+            }
+        }
+
+        // Bilder direkt vom Computer/Smartphone in den GitHub-Repository-Ordner hochladen
+        async function uploadImagesToGithubFolder(event) {
+            const files = Array.from(event.target.files || []);
+            if (files.length === 0) return;
+
+            const cfg = getSharedGithubConfig();
+            if (!cfg) {
+                showToast('Bitte trage zuerst deinen GitHub-Token weiter unten ein.', 'error');
+                event.target.value = '';
+                return;
+            }
+
+            const folderInput = document.getElementById('ghImageFolderInput');
+            const folder = (folderInput ? folderInput.value.trim() : state.githubImageFolder).replace(/^\/+|\/+$/g, '') || 'images';
+            state.githubImageFolder = folder;
+
+            const uploadLabel = document.getElementById('ghUploadLabel');
+            if (uploadLabel) uploadLabel.textContent = `Lade ${files.length} Bild(er) hoch...`;
+
+            let uploadedCount = 0;
+            try {
+                for (const file of files) {
+                    const base64Content = await fileToBase64(file);
+                    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+                    const filePath = `${folder}/${safeName}`;
+                    const putUrl = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${filePath.split('/').map(encodeURIComponent).join('/')}`;
+
+                    // Prüfen, ob Datei schon existiert (für SHA bei Überschreiben)
+                    let existingSha = null;
+                    const checkRes = await fetch(`${putUrl}?ref=${encodeURIComponent(cfg.branch)}&_t=${Date.now()}`, {
+                        headers: { 'Authorization': `Bearer ${cfg.token}`, 'Accept': 'application/vnd.github+json' }
+                    });
+                    if (checkRes.ok) {
+                        const d = await checkRes.json();
+                        existingSha = d.sha;
+                    }
+
+                    const payload = {
+                        message: `HomeHub Bild hochgeladen: ${safeName}`,
+                        content: base64Content,
+                        branch: cfg.branch
+                    };
+                    if (existingSha) payload.sha = existingSha;
+
+                    const putRes = await fetch(putUrl, {
+                        method: 'PUT',
+                        headers: {
+                            'Authorization': `Bearer ${cfg.token}`,
+                            'Accept': 'application/vnd.github+json',
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (!putRes.ok) {
+                        const errData = await putRes.json().catch(() => ({}));
+                        throw new Error(errData.message || `HTTP ${putRes.status}`);
+                    }
+                    uploadedCount++;
+                }
+
+                showToast(`${uploadedCount} Bild(er) erfolgreich in „${folder}/“ hochgeladen!`, 'success');
+                await syncImagesFromGithubFolder(true);
+            } catch (err) {
+                showToast('Upload-Fehler: ' + err.message, 'error');
+            } finally {
+                if (uploadLabel) uploadLabel.textContent = 'Foto(s) direkt in GitHub-Ordner hochladen';
+                event.target.value = '';
+            }
+        }
+
+        function fileToBase64(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => {
+                    const result = String(reader.result || '');
+                    const base64 = result.includes(',') ? result.split(',')[1] : result;
+                    resolve(base64);
+                };
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+        }
+
+        // =====================================================================
+        // 6. APP-POPUP & LAUNCHER-KACHELN
+        // =====================================================================
+        function openAppsPopup() {
+            renderApps();
+            document.getElementById('appsPopupModal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeAppsPopup() {
+            document.getElementById('appsPopupModal').classList.add('hidden');
+        }
+
+        function handleBackdropClose(event, modalId) {
+            if (event.target.id === modalId) {
+                document.getElementById(modalId).classList.add('hidden');
+            }
+        }
+
+        function renderApps() {
+            const categories = ['Alle', ...new Set(state.apps.map(a => a.category))];
+            if (!categories.includes(state.activeCategory)) {
+                state.activeCategory = 'Alle';
+            }
+
+            const filterBar = document.getElementById('categoryFilterBar');
+            filterBar.innerHTML = categories.map(cat => `
+                <button
+                    onclick="setAppCategory('${escapeHtml(cat)}')"
+                    class="px-3 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap ${state.activeCategory === cat ? 'bg-amber-500 text-hub-950 shadow' : 'text-zinc-400 hover:text-white'}"
+                >
+                    ${escapeHtml(cat)}
+                </button>
+            `).join('');
+
+            const visibleApps = state.activeCategory === 'Alle'
+                ? state.apps
+                : state.apps.filter(a => a.category === state.activeCategory);
+
+            const colorStyles = {
+                amber: 'bg-amber-500/15 text-amber-400 border-amber-500/30 group-hover:bg-amber-500 group-hover:text-hub-950',
+                sky: 'bg-sky-500/15 text-sky-400 border-sky-500/30 group-hover:bg-sky-500 group-hover:text-hub-950',
+                emerald: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30 group-hover:bg-emerald-500 group-hover:text-hub-950',
+                violet: 'bg-violet-500/15 text-violet-400 border-violet-500/30 group-hover:bg-violet-500 group-hover:text-hub-950',
+                rose: 'bg-rose-500/15 text-rose-400 border-rose-500/30 group-hover:bg-rose-500 group-hover:text-hub-950'
+            };
+
+            const grid = document.getElementById('appsGrid');
+            grid.innerHTML = visibleApps.map(app => {
+                const isExternal = /^https?:\/\//i.test(app.url);
+                const badgeStyle = colorStyles[app.color] || colorStyles.amber;
+
+                return `
+                    <div class="group relative bg-hub-950/90 hover:bg-hub-850 border ${app.featured ? 'border-amber-500/45 shadow-lg shadow-amber-500/10' : 'border-zinc-800'} hover:border-amber-500/60 rounded-2xl p-4 sm:p-5 transition-all duration-200 flex flex-col justify-between">
+                        <!-- Bearbeiten / Löschen Buttons -->
+                        <div class="absolute top-3.5 right-3.5 flex items-center gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition z-10">
+                            <button onclick="openEditAppModal('${app.id}')" title="App bearbeiten" class="p-1.5 rounded-lg bg-hub-900 text-zinc-400 hover:text-white border border-zinc-800 transition">
+                                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <button onclick="deleteApp('${app.id}')" title="App entfernen" class="p-1.5 rounded-lg bg-hub-900 text-zinc-400 hover:text-rose-400 border border-zinc-800 transition">
+                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+
+                        <a href="${escapeHtml(app.url)}" ${isExternal ? 'target="_blank" rel="noopener noreferrer"' : ''} class="block focus:outline-none">
+                            <div class="flex items-center gap-3.5 mb-3">
+                                <div class="w-12 h-12 rounded-2xl border ${badgeStyle} flex items-center justify-center transition-colors duration-200 shrink-0">
+                                    <i data-lucide="${escapeHtml(app.icon || 'disc-3')}" class="w-6 h-6"></i>
+                                </div>
+                                <div class="min-w-0 pr-12">
+                                    <h3 class="font-display font-bold text-base text-white group-hover:text-amber-400 transition truncate">
+                                        ${escapeHtml(app.name)}
+                                    </h3>
+                                    <span class="text-[11px] font-medium text-zinc-500">${escapeHtml(app.category)}</span>
+                                </div>
+                            </div>
+
+                            <p class="text-xs text-zinc-400 leading-relaxed line-clamp-2 min-h-[2.25rem]">
+                                ${escapeHtml(app.description || app.url)}
+                            </p>
+
+                            <div class="mt-4 pt-3 border-t border-zinc-800/80 flex items-center justify-between text-xs font-semibold text-zinc-400 group-hover:text-amber-400 transition">
+                                <span>Starten</span>
+                                <i data-lucide="${isExternal ? 'external-link' : 'arrow-right'}" class="w-4 h-4 group-hover:translate-x-0.5 transition-transform"></i>
+                            </div>
+                        </a>
+                    </div>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        function setAppCategory(cat) {
+            state.activeCategory = cat;
+            renderApps();
+        }
+
+        // =====================================================================
+        // 7. APP-MODAL (HINZUFÜGEN / BEARBEITEN / LÖSCHEN)
+        // =====================================================================
+        function openAddAppModal() {
+            document.getElementById('appForm').reset();
+            document.getElementById('editAppId').value = '';
+            document.getElementById('appModalTitle').textContent = 'App zum Launcher hinzufügen';
+            document.getElementById('appModal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function openEditAppModal(id) {
+            const app = state.apps.find(a => a.id === id);
+            if (!app) return;
+
+            document.getElementById('editAppId').value = app.id;
+            document.getElementById('appNameInput').value = app.name;
+            document.getElementById('appUrlInput').value = app.url;
+            document.getElementById('appDescInput').value = app.description || '';
+            document.getElementById('appCategoryInput').value = app.category || 'Tools';
+            document.getElementById('appColorInput').value = app.color || 'amber';
+            document.getElementById('appIconInput').value = app.icon || 'disc-3';
+
+            document.getElementById('appModalTitle').textContent = 'App bearbeiten';
+            document.getElementById('appModal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeAppModal() {
+            document.getElementById('appModal').classList.add('hidden');
+        }
+
+        function saveApp(event) {
+            event.preventDefault();
+            const id = document.getElementById('editAppId').value;
+            const name = document.getElementById('appNameInput').value.trim();
+            const url = document.getElementById('appUrlInput').value.trim();
+            const description = document.getElementById('appDescInput').value.trim();
+            const category = document.getElementById('appCategoryInput').value;
+            const color = document.getElementById('appColorInput').value;
+            const icon = document.getElementById('appIconInput').value;
+
+            if (!name || !url) return;
+
+            if (id) {
+                const idx = state.apps.findIndex(a => a.id === id);
+                if (idx !== -1) {
+                    state.apps[idx] = { ...state.apps[idx], name, url, description, category, color, icon };
+                }
+                showToast(`„${name}“ wurde aktualisiert.`, 'success');
+            } else {
+                state.apps.push({
+                    id: 'app-' + Date.now(),
+                    name,
+                    url,
+                    description,
+                    category,
+                    color,
+                    icon,
+                    featured: false
+                });
+                showToast(`„${name}“ wurde hinzugefügt!`, 'success');
+            }
+
+            saveDashboardState();
+            renderApps();
+            closeAppModal();
+        }
+
+        function deleteApp(id) {
+            const app = state.apps.find(a => a.id === id);
+            if (!app) return;
+            state.apps = state.apps.filter(a => a.id !== id);
+            saveDashboardState();
+            renderApps();
+            showToast(`„${app.name}“ wurde entfernt.`, 'info');
+        }
+
+        // =====================================================================
+        // 8. EINSTELLUNGEN MODAL (GALERIE-BILDER VERWALTEN)
+        // =====================================================================
+        function openSettingsModal(focusSection = '') {
+            renderSettingsImageList();
+            const slider = document.getElementById('slideshowSpeedSlider');
+            const speedLabel = document.getElementById('slideshowSpeedValue');
+            const folderInput = document.getElementById('ghImageFolderInput');
+            if (slider) slider.value = state.slideshowSeconds || 8;
+            if (speedLabel) speedLabel.textContent = `${state.slideshowSeconds || 8} Sek.`;
+            if (folderInput) folderInput.value = state.githubImageFolder || 'images';
+
+            const cfg = getSharedGithubConfig();
+            if (cfg) {
+                document.getElementById('dashGhOwner').value = cfg.owner;
+                document.getElementById('dashGhRepo').value = cfg.repo;
+                document.getElementById('dashGhToken').value = cfg.token;
+            }
+            updateDashGithubUI('idle');
+            document.getElementById('settingsModal').classList.remove('hidden');
+            lucide.createIcons();
+
+            if (focusSection === 'weather') {
+                document.getElementById('citySearchInput').focus();
+            } else if (focusSection === 'gallery') {
+                document.getElementById('newImageUrlInput').focus();
+            } else if (focusSection === 'github') {
+                document.getElementById('dashGhOwner').focus();
+            }
+        }
+
+        function closeSettingsModal() {
+            document.getElementById('settingsModal').classList.add('hidden');
+        }
+
+        function renderSettingsImageList() {
+            const list = document.getElementById('settingsImageList');
+            list.innerHTML = state.images.map((img, idx) => `
+                <div class="flex items-center justify-between gap-3 bg-hub-950 border border-zinc-800 rounded-xl p-2">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <img src="${escapeHtml(img.url)}" alt="" class="w-10 h-8 rounded-lg object-cover shrink-0" onerror="this.src='https://placehold.co/80x60/171b24/f59e0b?text=IMG'">
+                        <span class="text-xs text-zinc-200 truncate">${escapeHtml(img.title)}</span>
+                    </div>
+                    <button type="button" onclick="removeGalleryImage(${idx})" class="p-1.5 rounded-lg text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10 transition shrink-0" title="Bild entfernen">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    </button>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function addGalleryImage(event) {
+            event.preventDefault();
+            const url = document.getElementById('newImageUrlInput').value.trim();
+            const title = document.getElementById('newImageTitleInput').value.trim();
+            if (!url || !title) return;
+
+            state.images.push({
+                id: 'img-' + Date.now(),
+                url,
+                title,
+                tag: 'Eigene Galerie'
+            });
+
+            currentImageIndex = state.images.length - 1;
+            saveDashboardState();
+            renderGallery();
+            renderSettingsImageList();
+
+            document.getElementById('newImageUrlInput').value = '';
+            document.getElementById('newImageTitleInput').value = '';
+            showToast('Neues Vollbild-Foto hinzugefügt!', 'success');
+        }
+
+        function removeGalleryImage(index) {
+            if (state.images.length <= 1) {
+                showToast('Mindestens ein Hintergrundbild muss bleiben.', 'info');
+                return;
+            }
+            state.images.splice(index, 1);
+            if (currentImageIndex >= state.images.length) {
+                currentImageIndex = 0;
+            }
+            saveDashboardState();
+            renderGallery();
+            renderSettingsImageList();
+        }
+
+        function resetDefaultImages() {
+            state.images = JSON.parse(JSON.stringify(DEFAULT_IMAGES));
+            currentImageIndex = 0;
+            saveDashboardState();
+            renderGallery();
+            renderSettingsImageList();
+            showToast('Standardbilder wiederhergestellt.', 'info');
+        }
+
+        // =====================================================================
+        // 9. TOASTS & HILFSFUNKTIONEN
+        // =====================================================================
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            const borderCol = type === 'success' ? 'border-amber-500' : (type === 'error' ? 'border-rose-500' : 'border-sky-400');
+
+            toast.className = `pointer-events-auto bg-hub-900/95 backdrop-blur-md border border-zinc-800 border-l-4 ${borderCol} rounded-xl p-3.5 shadow-2xl flex items-center justify-between gap-3 text-xs text-zinc-200 fade-in`;
+            toast.innerHTML = `
+                <span>${escapeHtml(message)}</span>
+                <button onclick="this.parentElement.remove()" class="text-zinc-500 hover:text-white">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            `;
+            container.appendChild(toast);
+            lucide.createIcons();
+
+            setTimeout(() => {
+                if (toast.parentElement) toast.remove();
+            }, 3800);
+        }
+
+        function escapeHtml(str) {
+            if (str === null || str === undefined) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+    </script>
+</body>
+</html>
