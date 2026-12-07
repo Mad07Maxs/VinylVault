@@ -679,7 +679,10 @@
             // Wetter laden
             fetchWeather(false);
 
-            // Vollbild-Bilder, Diashow & App-Launcher rendern
+            // Vollbild-Bilder, Diashow & App-Launcher rendern (Start mit Zufallsbild)
+            if (state.images && state.images.length > 1) {
+                currentImageIndex = Math.floor(Math.random() * state.images.length);
+            }
             renderGallery(true);
             startSlideshowTimer();
             renderApps();
@@ -1217,7 +1220,16 @@
 
         function nextImage() {
             if (!state.images.length) return;
-            currentImageIndex = (currentImageIndex + 1) % state.images.length;
+            if (state.images.length === 1) {
+                currentImageIndex = 0;
+            } else {
+                // Zufälligen Index wählen, der nicht dem aktuellen Bild entspricht
+                let randomIndex = currentImageIndex;
+                while (randomIndex === currentImageIndex) {
+                    randomIndex = Math.floor(Math.random() * state.images.length);
+                }
+                currentImageIndex = randomIndex;
+            }
             renderGallery(false);
         }
 
