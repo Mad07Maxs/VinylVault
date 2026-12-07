@@ -32,16 +32,6 @@
       "featured": true
     },
     {
-      "id": "app-radio",
-      "name": "Radio Paradise",
-      "url": "https://radioparadise.com",
-      "description": "Kuratierter Webradio-Stream in verlustfreier Qualität",
-      "category": "Musik & Medien",
-      "color": "emerald",
-      "icon": "radio",
-      "featured": false
-    },
-    {
       "id": "app-notes",
       "name": "Notizen & Aufgaben",
       "url": "https://keep.google.com",
