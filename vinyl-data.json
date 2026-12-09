@@ -423,9 +423,9 @@
     "year": 2021,
     "barcode": "4 019589 019323",
     "genre": "Punk",
-    "plays": 1,
+    "plays": 0,
     "coverUrl": "https://i.discogs.com/Wy5cfYSBXHeuRCiyH91T-HtJpEMWn7EwSwWzKHjnMZE/rs:fit/g:sm/q:90/h:555/w:553/czM6Ly9kaXNjb2dz/LWRhdGFiYXNlLWlt/YWdlcy9SLTIwMzM5/NDczLTE2MzI0MDg4/MTQtMTM0Ni5qcGVn.jpeg",
     "notes": "",
-    "lastPlayed": "2026-12-09T20:57:53.004Z"
+    "lastPlayed": null
   }
 ]
