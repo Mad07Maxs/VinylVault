@@ -169,32 +169,31 @@
                     <i data-lucide="chevron-left" class="w-4 h-4"></i>
                 </button>
                 <button
-                    onclick="toggleSlideshow()"
-                    id="slideshowToggleBtn"
-                    title="Diashow pausieren / fortsetzen"
-                    class="p-2 rounded-full text-amber-400 hover:bg-white/10 transition"
-                >
-                    <i data-lucide="pause" id="slideshowToggleIcon" class="w-4 h-4"></i>
-                </button>
-                <button
                     onclick="nextImage()"
                     title="Nächstes Bild"
-                    class="p-2 rounded-full text-zinc-200 hover:text-amber-400 hover:bg-white/10 transition"
-                >
+                    class="p-2 rounded-full text-zinc-200 hover:text-amber-400 hover:bg-white/10 transition">
                     <i data-lucide="chevron-right" class="w-4 h-4"></i>
                 </button>
             </div>
 
-            <!-- Schnell-Aktionen oben rechts: Schlafen bis 7, Nachtmodus, GitHub Sync & Menü -->
+            <!-- Schnell-Aktionen oben rechts: Schlafen bis [Zeit], Nachtmodus, GitHub Sync & Menü -->
             <div class="flex items-center gap-2">
                 <button
-                    onclick="triggerSleepUntilMorning()"
+                    onclick="triggerSleepUntilWakeTime()"
                     id="sleepQuickBtn"
-                    title="Surface Pro 8 bis 07:00 Uhr in den Ruhemodus versetzen"
+                    title="Surface Pro 8 bis zur eingestellten Aufwachzeit in den Ruhemodus versetzen"
                     class="flex items-center gap-1.5 px-3 py-2 rounded-full bg-zinc-950/80 hover:bg-indigo-500/25 border border-white/10 hover:border-indigo-400/40 text-xs font-medium text-zinc-200 hover:text-indigo-300 transition shadow-lg night-surface"
                 >
                     <i data-lucide="bed-double" class="w-3.5 h-3.5 text-indigo-400"></i>
-                    <span class="hidden sm:inline">Schlafen bis 7</span>
+                    <span id="sleepQuickLabel" class="hidden sm:inline">Schlafen bis 07:00</span>
+                </button>
+                <button
+                    onclick="openWakeTimePickerModal()"
+                    id="wakeTimeQuickBtn"
+                    title="Aufwachzeit per Touch einstellen"
+                    class="p-2 rounded-full bg-zinc-950/80 hover:bg-zinc-900/90 border border-white/10 text-xs font-mono font-semibold text-indigo-300 hover:text-indigo-200 transition shadow-lg night-surface"
+                >
+                    <span id="wakeTimeBadgeText">07:00</span>
                 </button>
                 <button
                     onclick="toggleManualNightMode()"
@@ -465,6 +464,63 @@
                     </div>
                 </div>
 
+                <!-- Touch-Steuerung für Aufwachzeit / Ruhemodus -->
+                <div class="bg-hub-950 border border-zinc-800 rounded-2xl p-4 space-y-3.5">
+                    <div class="flex items-center justify-between gap-3">
+                        <div>
+                            <div class="text-sm font-semibold text-white flex items-center gap-2">
+                                <i data-lucide="bed-double" class="w-4 h-4 text-indigo-400"></i>
+                                <span>Ruhemodus & Aufwachzeit (Touch)</span>
+                            </div>
+                            <p class="text-xs text-zinc-400 mt-0.5">
+                                Gerät schläft sofort und wacht automatisch zur gewählten Zeit auf
+                            </p>
+                        </div>
+                        <button type="button" onclick="triggerSleepUntilWakeTime()" class="px-4 py-2.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white font-bold text-xs transition shrink-0 shadow-lg shadow-indigo-500/20">
+                            Jetzt schlafen
+                        </button>
+                    </div>
+
+                    <!-- Große Touch-Stepper für Stunde & Minute -->
+                    <div class="grid grid-cols-2 gap-3 pt-1">
+                        <!-- Stunden-Stepper -->
+                        <div class="bg-hub-900 border border-zinc-800 rounded-2xl p-2.5 flex items-center justify-between">
+                            <button type="button" onclick="stepWakeTime(0, -1)" aria-label="Stunde minus" class="w-11 h-11 rounded-xl bg-hub-850 active:bg-indigo-500/30 border border-zinc-700 flex items-center justify-center text-zinc-200 touch-manipulation">
+                                <i data-lucide="minus" class="w-5 h-5"></i>
+                            </button>
+                            <div class="text-center">
+                                <div class="text-[10px] uppercase tracking-wider text-zinc-500 font-semibold">Stunde</div>
+                                <div id="wakeHourDisplay" class="font-display text-2xl font-bold text-white tabular-nums">07</div>
+                            </div>
+                            <button type="button" onclick="stepWakeTime(0, 1)" aria-label="Stunde plus" class="w-11 h-11 rounded-xl bg-hub-850 active:bg-indigo-500/30 border border-zinc-700 flex items-center justify-center text-zinc-200 touch-manipulation">
+                                <i data-lucide="plus" class="w-5 h-5"></i>
+                            </button>
+                        </div>
+
+                        <!-- Minuten-Stepper (15-Min-Schritte für schnellen Touch) -->
+                        <div class="bg-hub-900 border border-zinc-800 rounded-2xl p-2.5 flex items-center justify-between">
+                            <button type="button" onclick="stepWakeTime(-15, 0)" aria-label="Minuten minus 15" class="w-11 h-11 rounded-xl bg-hub-850 active:bg-indigo-500/30 border border-zinc-700 flex items-center justify-center text-zinc-200 touch-manipulation">
+                                <i data-lucide="minus" class="w-5 h-5"></i>
+                            </button>
+                            <div class="text-center">
+                                <div class="text-[10px] uppercase tracking-wider text-zinc-500 font-semibold">Minute</div>
+                                <div id="wakeMinuteDisplay" class="font-display text-2xl font-bold text-indigo-300 tabular-nums">00</div>
+                            </div>
+                            <button type="button" onclick="stepWakeTime(15, 0)" aria-label="Minuten plus 15" class="w-11 h-11 rounded-xl bg-hub-850 active:bg-indigo-500/30 border border-zinc-700 flex items-center justify-center text-zinc-200 touch-manipulation">
+                                <i data-lucide="plus" class="w-5 h-5"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Touch-Schnellzeiten -->
+                    <div class="grid grid-cols-4 gap-2">
+                        <button type="button" onclick="setWakeTimeString('06:00')" class="py-2.5 rounded-xl bg-hub-900 active:bg-indigo-500 active:text-white border border-zinc-800 text-xs font-mono font-semibold text-zinc-300 transition touch-manipulation">06:00</button>
+                        <button type="button" onclick="setWakeTimeString('07:00')" class="py-2.5 rounded-xl bg-hub-900 active:bg-indigo-500 active:text-white border border-zinc-800 text-xs font-mono font-semibold text-zinc-300 transition touch-manipulation">07:00</button>
+                        <button type="button" onclick="setWakeTimeString('08:00')" class="py-2.5 rounded-xl bg-hub-900 active:bg-indigo-500 active:text-white border border-zinc-800 text-xs font-mono font-semibold text-zinc-300 transition touch-manipulation">08:00</button>
+                        <button type="button" onclick="setWakeTimeString('09:30')" class="py-2.5 rounded-xl bg-hub-900 active:bg-indigo-500 active:text-white border border-zinc-800 text-xs font-mono font-semibold text-zinc-300 transition touch-manipulation">09:30</button>
+                    </div>
+                </div>
+
                 <div class="space-y-2">
                     <label class="block text-xs font-semibold uppercase tracking-wider text-zinc-300">
                         Wetter-Standort (Stadt eingeben)
@@ -587,6 +643,70 @@
     </div>
 
     <!-- ===================================================================== -->
+    <!-- TOUCH-POPUP: AUFWACHZEIT SCHNELL EINSTELLEN                          -->
+    <!-- ===================================================================== -->
+    <div id="wakeTimeModal" onclick="handleBackdropClose(event, 'wakeTimeModal')" class="hidden fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4">
+        <div class="bg-hub-900 border border-zinc-800 rounded-3xl max-w-md w-full p-6 shadow-2xl fade-in space-y-5 night-surface">
+            <div class="flex items-center justify-between pb-3 border-b border-zinc-800">
+                <div>
+                    <h3 class="font-display text-xl font-bold text-white flex items-center gap-2">
+                        <i data-lucide="alarm-clock" class="w-5 h-5 text-indigo-400"></i>
+                        <span>Aufwachzeit einstellen</span>
+                    </h3>
+                    <p class="text-xs text-zinc-400 mt-0.5">Bis zu welcher Uhrzeit soll das Surface aus bleiben?</p>
+                </div>
+                <button onclick="closeWakeTimePickerModal()" class="p-2 rounded-xl bg-hub-850 text-zinc-300 hover:text-white">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+                <div class="bg-hub-950 border border-zinc-800 rounded-2xl p-3 flex items-center justify-between">
+                    <button type="button" onclick="stepWakeTime(0, -1)" class="w-12 h-12 rounded-xl bg-hub-850 active:bg-indigo-500/30 border border-zinc-700 flex items-center justify-center text-white touch-manipulation">
+                        <i data-lucide="minus" class="w-5 h-5"></i>
+                    </button>
+                    <div class="text-center">
+                        <div class="text-[10px] uppercase tracking-wider text-zinc-500">Std.</div>
+                        <div id="wakeModalHour" class="font-display text-3xl font-bold text-white tabular-nums">07</div>
+                    </div>
+                    <button type="button" onclick="stepWakeTime(0, 1)" class="w-12 h-12 rounded-xl bg-hub-850 active:bg-indigo-500/30 border border-zinc-700 flex items-center justify-center text-white touch-manipulation">
+                        <i data-lucide="plus" class="w-5 h-5"></i>
+                    </button>
+                </div>
+
+                <div class="bg-hub-950 border border-zinc-800 rounded-2xl p-3 flex items-center justify-between">
+                    <button type="button" onclick="stepWakeTime(-15, 0)" class="w-12 h-12 rounded-xl bg-hub-850 active:bg-indigo-500/30 border border-zinc-700 flex items-center justify-center text-white touch-manipulation">
+                        <i data-lucide="minus" class="w-5 h-5"></i>
+                    </button>
+                    <div class="text-center">
+                        <div class="text-[10px] uppercase tracking-wider text-zinc-500">Min.</div>
+                        <div id="wakeModalMinute" class="font-display text-3xl font-bold text-indigo-300 tabular-nums">00</div>
+                    </div>
+                    <button type="button" onclick="stepWakeTime(15, 0)" class="w-12 h-12 rounded-xl bg-hub-850 active:bg-indigo-500/30 border border-zinc-700 flex items-center justify-center text-white touch-manipulation">
+                        <i data-lucide="plus" class="w-5 h-5"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-4 gap-2">
+                <button type="button" onclick="setWakeTimeString('06:30')" class="py-3 rounded-xl bg-hub-950 active:bg-indigo-500 border border-zinc-800 text-xs font-mono font-bold text-zinc-200 touch-manipulation">06:30</button>
+                <button type="button" onclick="setWakeTimeString('07:00')" class="py-3 rounded-xl bg-hub-950 active:bg-indigo-500 border border-zinc-800 text-xs font-mono font-bold text-zinc-200 touch-manipulation">07:00</button>
+                <button type="button" onclick="setWakeTimeString('08:00')" class="py-3 rounded-xl bg-hub-950 active:bg-indigo-500 border border-zinc-800 text-xs font-mono font-bold text-zinc-200 touch-manipulation">08:00</button>
+                <button type="button" onclick="setWakeTimeString('10:00')" class="py-3 rounded-xl bg-hub-950 active:bg-indigo-500 border border-zinc-800 text-xs font-mono font-bold text-zinc-200 touch-manipulation">10:00</button>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 pt-2">
+                <button type="button" onclick="closeWakeTimePickerModal()" class="py-3.5 rounded-2xl bg-hub-850 text-zinc-200 font-semibold text-sm touch-manipulation">
+                    Nur speichern
+                </button>
+                <button type="button" onclick="closeWakeTimePickerModal(); triggerSleepUntilWakeTime();" class="py-3.5 rounded-2xl bg-indigo-500 active:bg-indigo-400 text-white font-bold text-sm shadow-lg shadow-indigo-500/25 touch-manipulation">
+                    Jetzt schlafen
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
     <!-- TOAST BENACHRICHTIGUNGEN                                              -->
     <!-- ===================================================================== -->
     <div id="toastContainer" class="fixed bottom-5 right-5 z-[60] flex flex-col gap-2.5 max-w-sm w-[calc(100%-2.5rem)] pointer-events-none"></div>
@@ -662,7 +782,8 @@
             autoNightMode: true,
             manualNightOverride: null,
             sunriseToday: null,
-            sunsetToday: null
+            sunsetToday: null,
+            wakeTime: '07:00'
         };
 
         let currentImageIndex = 0;
@@ -692,6 +813,7 @@
             renderGallery(true);
             startSlideshowTimer();
             renderAppsPopup();
+            updateWakeTimeUI();
             updateDashGithubUI('idle');
             evaluateNightMode();
 
@@ -752,234 +874,152 @@
         // =====================================================================
         function updateClock() {
             const now = new Date();
-            const hours = String(now.getHours()).padStart(2, '0');
-            const minutes = String(now.getMinutes()).padStart(2, '0');
-            const seconds = String(now.getSeconds()).padStart(2, '0');
+            const hh = String(now.getHours()).padStart(2, '0');
+            const mm = String(now.getMinutes()).padStart(2, '0');
+            const ss = String(now.getSeconds()).padStart(2, '0');
 
             const clockEl = document.getElementById('liveClock');
             const secEl = document.getElementById('liveSeconds');
-            if (clockEl) clockEl.textContent = `${hours}:${minutes}`;
-            if (secEl) secEl.textContent = seconds;
-
-            const hr = now.getHours();
-            let greeting = 'Guten Tag';
-            if (hr < 5) greeting = 'Gute Nacht';
-            else if (hr < 11) greeting = 'Guten Morgen';
-            else if (hr < 18) greeting = 'Guten Tag';
-            else greeting = 'Guten Abend';
-
-            const greetEl = document.getElementById('greetingBadge');
-            if (greetEl) greetEl.textContent = greeting;
-
-            const dateOptions = { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' };
             const dateEl = document.getElementById('liveDate');
-            if (dateEl) dateEl.textContent = now.toLocaleDateString('de-DE', dateOptions);
-
+            const greetEl = document.getElementById('greetingBadge');
             const kwEl = document.getElementById('calendarWeekBadge');
-            if (kwEl) kwEl.textContent = `KW ${getISOWeek(now)}`;
 
-            if (seconds === '00') {
-                evaluateNightMode();
+            if (clockEl) clockEl.textContent = `${hh}:${mm}`;
+            if (secEl) secEl.textContent = ss;
+
+            if (dateEl) {
+                dateEl.textContent = now.toLocaleDateString('de-DE', {
+                    weekday: 'long',
+                    day: '2-digit',
+                    month: 'long',
+                    year: 'numeric'
+                });
             }
+
+            if (greetEl) {
+                const hr = now.getHours();
+                if (hr < 5) greetEl.textContent = 'Gute Nacht';
+                else if (hr < 11) greetEl.textContent = 'Guten Morgen';
+                else if (hr < 18) greetEl.textContent = 'Guten Tag';
+                else if (hr < 22) greetEl.textContent = 'Guten Abend';
+                else greetEl.textContent = 'Gute Nacht';
+            }
+
+            if (kwEl) {
+                kwEl.textContent = `KW ${getIsoWeekNumber(now)}`;
+            }
+
+            evaluateNightMode();
         }
 
-        function getISOWeek(date) {
-            const tmp = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
-            const dayNum = tmp.getUTCDay() || 7;
-            tmp.setUTCDate(tmp.getUTCDate() + 4 - dayNum);
-            const yearStart = new Date(Date.UTC(tmp.getUTCFullYear(), 0, 1));
-            return Math.ceil((((tmp - yearStart) / 86400000) + 1) / 7);
+        function getIsoWeekNumber(date) {
+            const target = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+            const dayNum = target.getUTCDay() || 7;
+            target.setUTCDate(target.getUTCDate() + 4 - dayNum);
+            const yearStart = new Date(Date.UTC(target.getUTCFullYear(), 0, 1));
+            return Math.ceil((((target - yearStart) / 86400000) + 1) / 7);
         }
 
         // =====================================================================
-        // 4. WETTER (OPEN-METEO API INKL. SONNENAUF- & UNTERGANG)
+        // 4. PERFORMANCE-OPTIMIERTE BILDER-DIASHOW (LOW-RES BLUR CACHE)
         // =====================================================================
-        async function fetchWeather(manualRefresh = false) {
-            const spinner = document.getElementById('weatherRefreshSpinner');
-            if (spinner && manualRefresh) spinner.classList.add('animate-spin');
-
-            const cityNameEl = document.getElementById('weatherCityName');
-            if (cityNameEl) cityNameEl.textContent = state.city.name;
-
+        function createLowResBlurDataUrl(imgElement) {
             try {
-                const { lat, lon } = state.city;
-                const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset&timezone=auto&forecast_days=4`;
-                const res = await fetch(url);
-                if (!res.ok) throw new Error(`HTTP ${res.status}`);
-                const data = await res.json();
-
-                if (data.current) {
-                    document.getElementById('weatherTemp').textContent = `${Math.round(data.current.temperature_2m)}°`;
-                    document.getElementById('weatherFeelsLike').textContent = `${Math.round(data.current.apparent_temperature)}°`;
-                    document.getElementById('weatherWind').textContent = `${Math.round(data.current.wind_speed_10m)} km/h`;
-
-                    const info = mapWeatherCode(data.current.weather_code);
-                    document.getElementById('weatherDesc').textContent = info.label;
-                    document.getElementById('weatherMainIcon').innerHTML = `<i data-lucide="${info.icon}" class="w-7 h-7"></i>`;
-                }
-
-                if (data.daily && Array.isArray(data.daily.time)) {
-                    if (data.daily.sunrise && data.daily.sunrise[0]) state.sunriseToday = data.daily.sunrise[0];
-                    if (data.daily.sunset && data.daily.sunset[0]) state.sunsetToday = data.daily.sunset[0];
-                    evaluateNightMode();
-
-                    const forecastRow = document.getElementById('weatherForecastRow');
-                    const daysHtml = [];
-                    for (let i = 1; i <= 3 && i < data.daily.time.length; i++) {
-                        const dDate = new Date(data.daily.time[i]);
-                        const dayLabel = dDate.toLocaleDateString('de-DE', { weekday: 'short' });
-                        const fInfo = mapWeatherCode(data.daily.weather_code[i]);
-                        const tMax = Math.round(data.daily.temperature_2m_max[i]);
-                        const tMin = Math.round(data.daily.temperature_2m_min[i]);
-
-                        daysHtml.push(`
-                            <div class="bg-white/5 rounded-2xl py-2 px-2 flex flex-col items-center gap-1">
-                                <span class="text-[11px] font-semibold text-zinc-400">${dayLabel}</span>
-                                <i data-lucide="${fInfo.icon}" class="w-4 h-4 text-sky-300"></i>
-                                <span class="text-xs font-bold text-white">${tMax}° <span class="text-zinc-500 font-normal">${tMin}°</span></span>
-                            </div>
-                        `);
-                    }
-                    forecastRow.innerHTML = daysHtml.join('');
-                }
-
-                lucide.createIcons();
-                if (manualRefresh) showToast(`Wetter für ${state.city.name} aktualisiert.`, 'success');
+                if (!imgElement || !imgElement.naturalWidth || !imgElement.naturalHeight) return null;
+                const canvas = document.createElement('canvas');
+                canvas.width = 48;
+                canvas.height = 32;
+                const ctx = canvas.getContext('2d');
+                if (!ctx) return null;
+                ctx.drawImage(imgElement, 0, 0, canvas.width, canvas.height);
+                return canvas.toDataURL('image/jpeg', 0.45);
             } catch (err) {
-                console.error('Wetter-Fehler:', err);
-                document.getElementById('weatherDesc').textContent = 'Offline / Nicht verfügbar';
-            } finally {
-                if (spinner) spinner.classList.remove('animate-spin');
+                return null;
             }
         }
 
-        async function updateWeatherCity() {
-            const input = document.getElementById('citySearchInput');
-            const query = input.value.trim();
-            if (!query) return;
-
-            try {
-                const geoUrl = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(query)}&count=1&language=de&format=json`;
-                const res = await fetch(geoUrl);
-                const data = await res.json();
-
-                if (!data.results || data.results.length === 0) {
-                    showToast(`Ort „${escapeHtml(query)}“ nicht gefunden.`, 'warning');
-                    return;
-                }
-
-                const place = data.results[0];
-                state.city = {
-                    name: place.name,
-                    lat: place.latitude,
-                    lon: place.longitude
-                };
-                saveDashboardState();
-                input.value = '';
-                await fetchWeather(true);
-            } catch (err) {
-                showToast('Fehler bei der Ortssuche.', 'error');
+        function renderGallery(isInitial = false) {
+            if (document.body.classList.contains('night-mode')) return;
+            if (!Array.isArray(state.images) || state.images.length === 0) {
+                state.images = JSON.parse(JSON.stringify(DEFAULT_IMAGES));
             }
-        }
-
-        function mapWeatherCode(code) {
-            if (code === 0) return { label: 'Klarer Himmel', icon: 'sun' };
-            if ([1, 2].includes(code)) return { label: 'Leicht bewölkt', icon: 'cloud-sun' };
-            if (code === 3) return { label: 'Bewölkt', icon: 'cloud' };
-            if ([45, 48].includes(code)) return { label: 'Nebel', icon: 'cloud-fog' };
-            if ([51, 53, 55, 61, 63, 65, 80, 81, 82].includes(code)) return { label: 'Regen', icon: 'cloud-rain' };
-            if ([71, 73, 75, 77, 85, 86].includes(code)) return { label: 'Schnee', icon: 'snowflake' };
-            if ([95, 96, 99].includes(code)) return { label: 'Gewitter', icon: 'cloud-lightning' };
-            return { label: 'Wechselhaft', icon: 'cloud-sun' };
-        }
-
-        // =====================================================================
-        // 5. VOLLBILD-DIASHOW MIT LOW-RES-BLUR & ZUFALLSMODUS
-        // =====================================================================
-        function createLowResBlurredDataUrl(imageUrl) {
-            if (blurCache.has(imageUrl)) {
-                return Promise.resolve(blurCache.get(imageUrl));
+            if (currentImageIndex < 0 || currentImageIndex >= state.images.length) {
+                currentImageIndex = 0;
             }
-            return new Promise((resolve) => {
-                const tempImg = new Image();
-                tempImg.crossOrigin = 'anonymous';
-                tempImg.onload = () => {
-                    try {
-                        const canvas = document.createElement('canvas');
-                        canvas.width = 48;
-                        canvas.height = 48;
-                        const ctx = canvas.getContext('2d');
-                        ctx.filter = 'blur(4px)';
-                        ctx.drawImage(tempImg, -4, -4, 56, 56);
-                        const dataUrl = canvas.toDataURL('image/jpeg', 0.6);
-                        blurCache.set(imageUrl, dataUrl);
-                        resolve(dataUrl);
-                    } catch (e) {
-                        blurCache.set(imageUrl, imageUrl);
-                        resolve(imageUrl);
-                    }
-                };
-                tempImg.onerror = () => resolve(imageUrl);
-                tempImg.src = imageUrl;
-            });
-        }
 
-        async function renderGallery(instant = false) {
-            if (!state.images || state.images.length === 0) return;
-            if (currentImageIndex >= state.images.length) currentImageIndex = 0;
+            const item = state.images[currentImageIndex];
+            if (!item || !item.url) return;
+            if (!isInitial && item.url === lastRenderedUrl) return;
+            lastRenderedUrl = item.url;
 
-            const currentImg = state.images[currentImageIndex];
-            if (!currentImg || currentImg.url === lastRenderedUrl) return;
-            lastRenderedUrl = currentImg.url;
-
-            const blurredUrl = await createLowResBlurredDataUrl(currentImg.url);
-
-            const nextLayer = instant ? activeBgLayer : (activeBgLayer === 0 ? 1 : 0);
+            const nextLayer = isInitial ? 0 : (activeBgLayer === 0 ? 1 : 0);
             const prevLayer = nextLayer === 0 ? 1 : 0;
 
-            const nextFg = document.getElementById(`galleryBgLayer${nextLayer}`);
-            const prevFg = document.getElementById(`galleryBgLayer${prevLayer}`);
-            const nextBlur = document.getElementById(`galleryBlurLayer${nextLayer}`);
-            const prevBlur = document.getElementById(`galleryBlurLayer${prevLayer}`);
+            const fgNext = document.getElementById(`galleryBgLayer${nextLayer}`);
+            const fgPrev = document.getElementById(`galleryBgLayer${prevLayer}`);
+            const blurNext = document.getElementById(`galleryBlurLayer${nextLayer}`);
+            const blurPrev = document.getElementById(`galleryBlurLayer${prevLayer}`);
 
-            if (!nextFg || !prevFg || !nextBlur || !prevBlur) return;
+            if (!fgNext || !fgPrev || !blurNext || !blurPrev) return;
 
-            nextFg.dataset.fallbackApplied = 'false';
-            nextFg.src = currentImg.url;
-            nextBlur.src = blurredUrl;
+            fgNext.dataset.fallbackApplied = 'false';
+            fgNext.onload = () => {
+                let cachedBlur = blurCache.get(item.url);
+                if (!cachedBlur) {
+                    cachedBlur = createLowResBlurDataUrl(fgNext) || item.url;
+                    blurCache.set(item.url, cachedBlur);
+                }
+                blurNext.src = cachedBlur;
 
-            nextFg.style.opacity = '1';
-            nextBlur.style.opacity = '1';
+                requestAnimationFrame(() => {
+                    fgNext.classList.remove('opacity-0');
+                    fgNext.classList.add('opacity-100');
+                    blurNext.classList.remove('opacity-0');
+                    blurNext.classList.add('opacity-100');
 
-            if (!instant) {
-                prevFg.style.opacity = '0';
-                prevBlur.style.opacity = '0';
-            }
+                    if (!isInitial) {
+                        fgPrev.classList.remove('opacity-100');
+                        fgPrev.classList.add('opacity-0');
+                        blurPrev.classList.remove('opacity-100');
+                        blurPrev.classList.add('opacity-0');
+                    }
+                    activeBgLayer = nextLayer;
+                });
+            };
 
-            activeBgLayer = nextLayer;
+            fgNext.src = item.url;
         }
 
         function nextImage() {
-            if (!state.images || state.images.length <= 1) return;
-            let nextIdx = currentImageIndex;
-            while (nextIdx === currentImageIndex) {
+            if (!Array.isArray(state.images) || state.images.length <= 1) return;
+            let nextIdx = Math.floor(Math.random() * state.images.length);
+            let guard = 0;
+            while (nextIdx === currentImageIndex && guard < 10) {
                 nextIdx = Math.floor(Math.random() * state.images.length);
+                guard++;
             }
             currentImageIndex = nextIdx;
             renderGallery(false);
         }
 
         function prevImage() {
-            if (!state.images || state.images.length <= 1) return;
+            if (!Array.isArray(state.images) || state.images.length === 0) return;
             currentImageIndex = (currentImageIndex - 1 + state.images.length) % state.images.length;
             renderGallery(false);
         }
 
         function startSlideshowTimer() {
-            clearInterval(slideshowInterval);
-            if (!isSlideshowPlaying || document.body.classList.contains('night-mode')) return;
-            const ms = Math.max(3, parseInt(state.slideshowSeconds, 10) || 8) * 1000;
-            slideshowInterval = setInterval(nextImage, ms);
+            if (slideshowInterval) {
+                clearInterval(slideshowInterval);
+                slideshowInterval = null;
+            }
+            const isNight = document.body.classList.contains('night-mode');
+            if (!isSlideshowPlaying || isNight) return;
+
+            const seconds = Math.max(3, parseInt(state.slideshowSeconds, 10) || 8);
+            slideshowInterval = setInterval(() => {
+                nextImage();
+            }, seconds * 1000);
         }
 
         function toggleSlideshow() {
@@ -990,6 +1030,7 @@
                 lucide.createIcons();
             }
             startSlideshowTimer();
+            showToast(isSlideshowPlaying ? 'Diashow fortgesetzt.' : 'Diashow pausiert.', 'info');
         }
 
         function updateSlideshowSpeed(val) {
@@ -1002,7 +1043,135 @@
         }
 
         // =====================================================================
-        // 6. APPS-POPUP & EIGENE APPS VERWALTEN
+        // 5. WETTER (OPEN-METEO) & SONNENZEITEN
+        // =====================================================================
+        function getWeatherInfo(code) {
+            const c = Number(code);
+            if (c === 0) return { desc: 'Klarer Himmel', icon: 'sun' };
+            if (c <= 2) return { desc: 'Leicht bewölkt', icon: 'cloud-sun' };
+            if (c === 3) return { desc: 'Bedeckt', icon: 'cloud' };
+            if (c === 45 || c === 48) return { desc: 'Nebel', icon: 'cloud-fog' };
+            if (c >= 51 && c <= 57) return { desc: 'Nieselregen', icon: 'cloud-drizzle' };
+            if ((c >= 61 && c <= 67) || (c >= 80 && c <= 82)) return { desc: 'Regen', icon: 'cloud-rain' };
+            if ((c >= 71 && c <= 77) || (c >= 85 && c <= 86)) return { desc: 'Schnee', icon: 'snowflake' };
+            if (c >= 95) return { desc: 'Gewitter', icon: 'cloud-lightning' };
+            return { desc: 'Wechselhaft', icon: 'cloud' };
+        }
+
+        async function fetchWeather(showFeedback = false) {
+            const spinner = document.getElementById('weatherRefreshSpinner');
+            if (spinner) spinner.classList.add('animate-spin');
+
+            const cityNameEl = document.getElementById('weatherCityName');
+            if (cityNameEl) cityNameEl.textContent = state.city.name || 'München';
+
+            try {
+                const { lat, lon } = state.city;
+                const url = `https://api.open-meteo.com/v1/forecast?latitude=${encodeURIComponent(lat)}&longitude=${encodeURIComponent(lon)}&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset&timezone=auto&forecast_days=4`;
+                const res = await fetch(url);
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const data = await res.json();
+
+                if (data.current) {
+                    const temp = Math.round(data.current.temperature_2m);
+                    const feels = Math.round(data.current.apparent_temperature);
+                    const wind = Math.round(data.current.wind_speed_10m);
+                    const info = getWeatherInfo(data.current.weather_code);
+
+                    const tempEl = document.getElementById('weatherTemp');
+                    const feelsEl = document.getElementById('weatherFeelsLike');
+                    const windEl = document.getElementById('weatherWind');
+                    const descEl = document.getElementById('weatherDesc');
+                    const iconBox = document.getElementById('weatherMainIcon');
+
+                    if (tempEl) tempEl.textContent = `${temp}°`;
+                    if (feelsEl) feelsEl.textContent = `${feels}°`;
+                    if (windEl) windEl.textContent = `${wind} km/h`;
+                    if (descEl) descEl.textContent = info.desc;
+                    if (iconBox) {
+                        iconBox.innerHTML = `<i data-lucide="${info.icon}" class="w-7 h-7"></i>`;
+                    }
+                }
+
+                if (data.daily) {
+                    if (Array.isArray(data.daily.sunrise) && data.daily.sunrise[0]) {
+                        state.sunriseToday = data.daily.sunrise[0];
+                    }
+                    if (Array.isArray(data.daily.sunset) && data.daily.sunset[0]) {
+                        state.sunsetToday = data.daily.sunset[0];
+                    }
+                    saveDashboardState(false);
+                    evaluateNightMode();
+
+                    const forecastRow = document.getElementById('weatherForecastRow');
+                    if (forecastRow && Array.isArray(data.daily.time)) {
+                        const cards = [];
+                        for (let i = 1; i <= 3 && i < data.daily.time.length; i++) {
+                            const dObj = new Date(data.daily.time[i] + 'T12:00:00');
+                            const dayLabel = dObj.toLocaleDateString('de-DE', { weekday: 'short' });
+                            const maxT = Math.round(data.daily.temperature_2m_max[i]);
+                            const minT = Math.round(data.daily.temperature_2m_min[i]);
+                            const fInfo = getWeatherInfo(data.daily.weather_code[i]);
+                            cards.push(`
+                                <div class="bg-white/5 rounded-xl py-1.5 px-2 flex flex-col items-center gap-0.5">
+                                    <span class="text-[11px] font-semibold text-zinc-300">${escapeHtml(dayLabel)}</span>
+                                    <i data-lucide="${fInfo.icon}" class="w-4 h-4 text-sky-300 my-0.5"></i>
+                                    <span class="text-[11px] font-mono text-white">${maxT}° <span class="text-zinc-500">${minT}°</span></span>
+                                </div>
+                            `);
+                        }
+                        forecastRow.innerHTML = cards.join('');
+                    }
+                }
+
+                lucide.createIcons();
+                if (showFeedback) {
+                    showToast(`Wetter für ${escapeHtml(state.city.name)} aktualisiert.`, 'success');
+                }
+            } catch (err) {
+                console.error('Wetter-Fehler:', err);
+                const descEl = document.getElementById('weatherDesc');
+                if (descEl) descEl.textContent = 'Wetter aktuell nicht verfügbar';
+                if (showFeedback) {
+                    showToast('Wetter konnte nicht geladen werden.', 'error');
+                }
+            } finally {
+                if (spinner) spinner.classList.remove('animate-spin');
+            }
+        }
+
+        async function updateWeatherCity() {
+            const input = document.getElementById('citySearchInput');
+            const cityQuery = input ? input.value.trim() : '';
+            if (!cityQuery) return;
+
+            try {
+                const geoUrl = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(cityQuery)}&count=1&language=de&format=json`;
+                const res = await fetch(geoUrl);
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const data = await res.json();
+
+                if (!data.results || data.results.length === 0) {
+                    showToast(`Ort „${escapeHtml(cityQuery)}“ wurde nicht gefunden.`, 'warning');
+                    return;
+                }
+
+                const place = data.results[0];
+                state.city = {
+                    name: place.name,
+                    lat: place.latitude,
+                    lon: place.longitude
+                };
+                saveDashboardState();
+                if (input) input.value = '';
+                await fetchWeather(true);
+            } catch (err) {
+                showToast('Fehler bei der Ortssuche.', 'error');
+            }
+        }
+
+        // =====================================================================
+        // 6. APP-POPUP / LAUNCHER
         // =====================================================================
         function openAppsPopup() {
             renderAppsPopup();
@@ -1016,73 +1185,21 @@
 
         function toggleAddAppForm() {
             const form = document.getElementById('addAppForm');
-            if (form) form.classList.toggle('hidden');
-        }
-
-        function renderAppsPopup() {
-            const pill = document.getElementById('appCountPill');
-            if (pill) pill.textContent = state.apps.length;
-
-            const categories = ['Alle', ...new Set(state.apps.map(a => a.category || 'Allgemein'))];
-            const filterBar = document.getElementById('appCategoryFilterBar');
-            if (filterBar) {
-                filterBar.innerHTML = categories.map(cat => {
-                    const active = selectedAppCategory === cat;
-                    const cls = active
-                        ? 'bg-amber-500 text-hub-950 font-bold'
-                        : 'bg-hub-950 hover:bg-hub-800 text-zinc-300 border border-zinc-800';
-                    return `<button onclick="setAppCategory('${escapeHtml(cat)}')" class="px-3 py-1.5 rounded-xl text-xs transition ${cls}">${escapeHtml(cat)}</button>`;
-                }).join('');
+            if (!form) return;
+            form.classList.toggle('hidden');
+            if (!form.classList.contains('hidden')) {
+                document.getElementById('appNameInput').focus();
             }
-
-            const grid = document.getElementById('appsGridContainer');
-            if (!grid) return;
-
-            const visibleApps = state.apps.filter(a => selectedAppCategory === 'Alle' || (a.category || 'Allgemein') === selectedAppCategory);
-            grid.innerHTML = visibleApps.map(app => {
-                const isInternal = app.url.startsWith('./') || app.url.startsWith('/') || app.url.endsWith('.html');
-                const targetAttr = isInternal ? '' : 'target="_blank" rel="noopener noreferrer"';
-                return `
-                    <div class="bg-hub-950 border border-zinc-800 hover:border-amber-500/40 rounded-2xl p-4 flex flex-col justify-between gap-4 transition group">
-                        <div class="flex items-start justify-between gap-3">
-                            <div class="flex items-center gap-3 min-w-0">
-                                <div class="w-11 h-11 rounded-2xl bg-amber-500/15 border border-amber-500/25 flex items-center justify-center text-amber-400 shrink-0">
-                                    <i data-lucide="${escapeHtml(app.icon || 'app-window')}" class="w-5 h-5"></i>
-                                </div>
-                                <div class="min-w-0">
-                                    <span class="text-[10px] font-semibold uppercase tracking-wider text-amber-400/80">${escapeHtml(app.category || 'App')}</span>
-                                    <h3 class="font-display font-bold text-base text-white truncate">${escapeHtml(app.name)}</h3>
-                                </div>
-                            </div>
-                            ${!app.builtIn ? `
-                                <button onclick="deleteCustomApp('${app.id}')" title="App entfernen" class="p-1.5 rounded-lg text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10 transition">
-                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                                </button>
-                            ` : ''}
-                        </div>
-                        <p class="text-xs text-zinc-400 line-clamp-2">${escapeHtml(app.description || app.url)}</p>
-                        <a href="${escapeHtml(app.url)}" ${targetAttr} class="w-full py-2.5 px-4 rounded-xl bg-hub-850 group-hover:bg-amber-500 text-zinc-200 group-hover:text-hub-950 font-semibold text-xs flex items-center justify-center gap-1.5 transition">
-                            <span>Öffnen</span>
-                            <i data-lucide="${isInternal ? 'arrow-right' : 'external-link'}" class="w-3.5 h-3.5"></i>
-                        </a>
-                    </div>
-                `;
-            }).join('');
-        }
-
-        function setAppCategory(cat) {
-            selectedAppCategory = cat;
-            renderAppsPopup();
-            lucide.createIcons();
         }
 
         function addCustomApp(event) {
             event.preventDefault();
             const name = document.getElementById('appNameInput').value.trim();
             const url = document.getElementById('appUrlInput').value.trim();
-            const category = document.getElementById('appCategoryInput').value.trim() || 'Tools';
-            const icon = document.getElementById('appIconInput').value;
-            const description = document.getElementById('appDescInput').value.trim();
+            const category = document.getElementById('appCategoryInput').value.trim() || 'Allgemein';
+            const icon = document.getElementById('appIconInput').value || 'app-window';
+            const description = document.getElementById('appDescInput').value.trim() || 'Eigene Verknüpfung';
+
             if (!name || !url) return;
 
             state.apps.push({
@@ -1094,20 +1211,79 @@
                 description,
                 builtIn: false
             });
+
             saveDashboardState();
             event.target.reset();
-            toggleAddAppForm();
+            event.target.classList.add('hidden');
             renderAppsPopup();
-            lucide.createIcons();
-            showToast(`App „${name}“ hinzugefügt.`, 'success');
+            showToast(`App „${escapeHtml(name)}“ hinzugefügt.`, 'success');
         }
 
         function deleteCustomApp(id) {
-            state.apps = state.apps.filter(a => a.id !== id);
+            state.apps = state.apps.filter(a => a.id !== id || a.builtIn);
             saveDashboardState();
             renderAppsPopup();
+            showToast('Verknüpfung entfernt.', 'info');
+        }
+
+        function renderAppsPopup() {
+            const countPill = document.getElementById('appCountPill');
+            if (countPill) countPill.textContent = state.apps.length;
+
+            const filterBar = document.getElementById('appCategoryFilterBar');
+            const grid = document.getElementById('appsGridContainer');
+            if (!filterBar || !grid) return;
+
+            const categories = ['Alle', ...Array.from(new Set(state.apps.map(a => a.category || 'Allgemein')))];
+            if (!categories.includes(selectedAppCategory)) {
+                selectedAppCategory = 'Alle';
+            }
+
+            filterBar.innerHTML = categories.map(cat => {
+                const active = selectedAppCategory === cat;
+                const cls = active
+                    ? 'bg-amber-500 text-vinyl-950 text-hub-950 font-bold'
+                    : 'bg-hub-950 hover:bg-hub-850 text-zinc-300 border border-zinc-800';
+                return `
+                    <button type="button" onclick="selectedAppCategory='${escapeHtml(cat)}'; renderAppsPopup();" class="px-3 py-1.5 rounded-xl text-xs transition ${cls}">
+                        ${escapeHtml(cat)}
+                    </button>
+                `;
+            }).join('');
+
+            const visibleApps = selectedAppCategory === 'Alle'
+                ? state.apps
+                : state.apps.filter(a => (a.category || 'Allgemein') === selectedAppCategory);
+
+            grid.innerHTML = visibleApps.map(app => `
+                <div class="bg-hub-950 border border-zinc-800 hover:border-amber-500/40 rounded-2xl p-4 flex flex-col justify-between gap-4 transition group">
+                    <div class="flex items-start justify-between gap-3">
+                        <a href="${escapeHtml(app.url)}" class="flex items-start gap-3.5 min-w-0 flex-1">
+                            <div class="w-11 h-11 rounded-2xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400 shrink-0 group-hover:scale-105 transition">
+                                <i data-lucide="${escapeHtml(app.icon || 'app-window')}" class="w-5 h-5"></i>
+                            </div>
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-2">
+                                    <h4 class="font-display font-bold text-sm text-white group-hover:text-amber-400 transition truncate">${escapeHtml(app.name)}</h4>
+                                    <span class="px-2 py-0.5 rounded-md bg-hub-900 border border-zinc-800 text-[10px] text-zinc-400 shrink-0">${escapeHtml(app.category || 'App')}</span>
+                                </div>
+                                <p class="text-xs text-zinc-400 mt-1 line-clamp-2">${escapeHtml(app.description || '')}</p>
+                            </div>
+                        </a>
+                        ${!app.builtIn ? `
+                            <button type="button" onclick="deleteCustomApp('${app.id}')" title="Verknüpfung löschen" class="p-1.5 rounded-lg text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10 transition shrink-0">
+                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                            </button>
+                        ` : ''}
+                    </div>
+                    <a href="${escapeHtml(app.url)}" class="w-full py-2 px-3 rounded-xl bg-hub-900 group-hover:bg-amber-500 text-zinc-200 group-hover:text-hub-950 font-semibold text-xs flex items-center justify-center gap-1.5 transition">
+                        <span>Öffnen</span>
+                        <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i>
+                    </a>
+                </div>
+            `).join('');
+
             lucide.createIcons();
-            showToast('App entfernt.', 'info');
         }
 
         function handleBackdropClose(event, modalId) {
@@ -1117,48 +1293,57 @@
         }
 
         // =====================================================================
-        // 7. GITHUB SYNC & GITHUB BILDER-ORDNER (INKL. ECHTEM LÖSCHEN)
+        // 7. GITHUB SYNC (DASHBOARD-DATA.JSON & BILDER-ORDNER INKL. LÖSCHEN)
         // =====================================================================
+        function utf8ToBase64(str) {
+            const bytes = new TextEncoder().encode(str);
+            let binary = '';
+            for (let i = 0; i < bytes.byteLength; i++) {
+                binary += String.fromCharCode(bytes[i]);
+            }
+            return btoa(binary);
+        }
+
+        function base64ToUtf8(base64) {
+            const cleanBase64 = base64.replace(/\s+/g, '');
+            const binary = atob(cleanBase64);
+            const bytes = new Uint8Array(binary.length);
+            for (let i = 0; i < binary.length; i++) {
+                bytes[i] = binary.charCodeAt(i);
+            }
+            return new TextDecoder().decode(bytes);
+        }
+
+        function fileToBase64(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => {
+                    const result = String(reader.result || '');
+                    const idx = result.indexOf(',');
+                    resolve(idx >= 0 ? result.slice(idx + 1) : result);
+                };
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+        }
+
         function getSharedGithubConfig() {
             try {
                 const raw = localStorage.getItem(VINYL_GITHUB_KEY);
                 if (!raw) return null;
-                const parsed = JSON.parse(raw);
-                if (parsed && parsed.owner && parsed.repo && parsed.token) {
+                const cfg = JSON.parse(raw);
+                if (cfg && cfg.owner && cfg.repo && cfg.token) {
                     return {
-                        owner: parsed.owner.trim(),
-                        repo: parsed.repo.trim(),
-                        branch: (parsed.branch || 'main').trim(),
-                        token: parsed.token.trim()
+                        owner: cfg.owner.trim(),
+                        repo: cfg.repo.trim(),
+                        branch: (cfg.branch || 'main').trim(),
+                        token: cfg.token.trim()
                     };
                 }
-            } catch (e) {}
-            return null;
-        }
-
-        function saveDashboardGithubConfig() {
-            const owner = document.getElementById('dashGhOwner').value.trim();
-            const repo = document.getElementById('dashGhRepo').value.trim();
-            const token = document.getElementById('dashGhToken').value.trim();
-
-            if (!owner || !repo || !token) {
-                showToast('Bitte Benutzername, Repository und Token eingeben.', 'warning');
-                return;
+            } catch (err) {
+                console.error('Fehler beim Lesen der GitHub-Konfiguration:', err);
             }
-
-            const existing = getSharedGithubConfig() || {};
-            const merged = {
-                owner,
-                repo,
-                path: existing.path || 'vinyl-data.json',
-                branch: existing.branch || 'main',
-                token
-            };
-            localStorage.setItem(VINYL_GITHUB_KEY, JSON.stringify(merged));
-            dashGithubSha = null;
-            updateDashGithubUI('connected');
-            pushDashboardToGithub(false);
-            syncImagesFromGithubFolder(false);
+            return null;
         }
 
         function updateDashGithubUI(status) {
@@ -1174,20 +1359,53 @@
                 return;
             }
 
-            if (status === 'error') {
+            if (status === 'syncing') {
+                if (dot) dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-ping';
+                if (label) label.textContent = 'Sync...';
+                if (badge) badge.textContent = 'Synchronisiert...';
+            } else if (status === 'error') {
                 if (dot) dot.className = 'w-2 h-2 rounded-full bg-rose-500';
-                if (label) label.textContent = 'Sync-Fehler';
-                if (badge) badge.textContent = 'Fehler';
+                if (label) label.textContent = 'Fehler';
+                if (badge) badge.textContent = 'Sync-Fehler';
             } else {
                 if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
-                if (label) label.textContent = 'GitHub ✓';
+                if (label) label.textContent = 'GitHub';
                 if (badge) badge.textContent = `${cfg.owner}/${cfg.repo}`;
             }
         }
 
-        async function pullDashboardFromGithub(silent = true) {
+        function saveDashboardGithubConfig() {
+            const owner = document.getElementById('dashGhOwner').value.trim();
+            const repo = document.getElementById('dashGhRepo').value.trim();
+            const token = document.getElementById('dashGhToken').value.trim();
+
+            if (!owner || !repo || !token) {
+                showToast('Bitte Benutzername, Repository und Token ausfüllen.', 'warning');
+                return;
+            }
+
+            const existing = (() => {
+                try { return JSON.parse(localStorage.getItem(VINYL_GITHUB_KEY) || '{}'); } catch { return {}; }
+            })();
+
+            localStorage.setItem(VINYL_GITHUB_KEY, JSON.stringify({
+                ...existing,
+                owner,
+                repo,
+                branch: existing.branch || 'main',
+                token
+            }));
+
+            dashGithubSha = null;
+            updateDashGithubUI('idle');
+            pushDashboardToGithub(false);
+            syncImagesFromGithubFolder(false);
+        }
+
+        async function pullDashboardFromGithub(silent = false) {
             const cfg = getSharedGithubConfig();
             if (!cfg) return;
+            updateDashGithubUI('syncing');
 
             const apiUrl = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/dashboard-data.json?ref=${encodeURIComponent(cfg.branch)}&_t=${Date.now()}`;
             try {
@@ -1197,48 +1415,63 @@
                         'Accept': 'application/vnd.github+json'
                     }
                 });
-                if (!res.ok) return;
+                if (res.status === 404) {
+                    dashGithubSha = null;
+                    updateDashGithubUI('connected');
+                    return;
+                }
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
                 const data = await res.json();
                 dashGithubSha = data.sha;
+
                 if (data.content) {
-                    const binary = atob(data.content.replace(/\s+/g, ''));
-                    const bytes = new Uint8Array(binary.length);
-                    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-                    const remoteState = JSON.parse(new TextDecoder().decode(bytes));
-                    state = { ...state, ...remoteState };
+                    const parsed = JSON.parse(base64ToUtf8(data.content));
+                    state = {
+                        ...state,
+                        ...parsed,
+                        images: Array.isArray(parsed.images) && parsed.images.length > 0 ? parsed.images : state.images,
+                        apps: Array.isArray(parsed.apps) && parsed.apps.length > 0 ? parsed.apps : state.apps
+                    };
                     localStorage.setItem(DASHBOARD_STORAGE_KEY, JSON.stringify(state));
+                    lastRenderedUrl = '';
+                    renderGallery(false);
                     renderAppsPopup();
+                    updateWakeTimeUI();
                     evaluateNightMode();
+                    fetchWeather(false);
                 }
                 updateDashGithubUI('connected');
+                if (!silent) showToast('Dashboard-Daten aus GitHub geladen.', 'success');
             } catch (err) {
+                console.error('Dashboard Pull Fehler:', err);
                 updateDashGithubUI('error');
+                if (!silent) showToast(`GitHub Pull fehlgeschlagen: ${escapeHtml(err.message)}`, 'error');
             }
         }
 
         async function pushDashboardToGithub(silent = true) {
             const cfg = getSharedGithubConfig();
             if (!cfg) return;
+            updateDashGithubUI('syncing');
 
             const apiUrl = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/dashboard-data.json`;
             try {
                 if (!dashGithubSha) {
-                    const check = await fetch(`${apiUrl}?ref=${encodeURIComponent(cfg.branch)}&_t=${Date.now()}`, {
-                        headers: { 'Authorization': `Bearer ${cfg.token}`, 'Accept': 'application/vnd.github+json' }
+                    const checkRes = await fetch(`${apiUrl}?ref=${encodeURIComponent(cfg.branch)}&_t=${Date.now()}`, {
+                        headers: {
+                            'Authorization': `Bearer ${cfg.token}`,
+                            'Accept': 'application/vnd.github+json'
+                        }
                     });
-                    if (check.ok) {
-                        const d = await check.json();
-                        dashGithubSha = d.sha;
+                    if (checkRes.ok) {
+                        const checkJson = await checkRes.json();
+                        dashGithubSha = checkJson.sha;
                     }
                 }
 
-                const jsonBytes = new TextEncoder().encode(JSON.stringify(state, null, 2));
-                let binary = '';
-                for (let i = 0; i < jsonBytes.byteLength; i++) binary += String.fromCharCode(jsonBytes[i]);
-
                 const payload = {
                     message: 'HomeHub Dashboard Update',
-                    content: btoa(binary),
+                    content: utf8ToBase64(JSON.stringify(state, null, 2)),
                     branch: cfg.branch
                 };
                 if (dashGithubSha) payload.sha = dashGithubSha;
@@ -1252,35 +1485,46 @@
                     },
                     body: JSON.stringify(payload)
                 });
-                if (putRes.ok) {
-                    const resData = await putRes.json();
-                    if (resData.content && resData.content.sha) dashGithubSha = resData.content.sha;
-                    updateDashGithubUI('connected');
-                    if (!silent) showToast('Dashboard auf GitHub gespeichert!', 'success');
-                }
+                if (!putRes.ok) throw new Error(`HTTP ${putRes.status}`);
+                const saved = await putRes.json();
+                if (saved.content && saved.content.sha) dashGithubSha = saved.content.sha;
+
+                updateDashGithubUI('connected');
+                if (!silent) showToast('Dashboard in GitHub gespeichert.', 'success');
             } catch (err) {
+                console.error('Dashboard Push Fehler:', err);
                 updateDashGithubUI('error');
+                if (!silent) showToast(`GitHub Push fehlgeschlagen: ${escapeHtml(err.message)}`, 'error');
             }
         }
 
         async function syncImagesFromGithubFolder(silent = false) {
             const cfg = getSharedGithubConfig();
-            const folderInput = document.getElementById('ghImageFolderInput');
-            const folderName = (folderInput ? folderInput.value.trim() : state.githubImageFolder || 'images').replace(/^\/+|\/+$/g, '');
-            state.githubImageFolder = folderName;
-
             if (!cfg) {
-                if (!silent) showToast('Bitte verbinde zuerst GitHub unter „GitHub Sync“.', 'warning');
+                if (!silent) showToast('Bitte zuerst unter „GitHub Sync“ verbinden.', 'warning');
                 return;
             }
 
+            const folderInput = document.getElementById('ghImageFolderInput');
+            const folderName = (folderInput ? folderInput.value : state.githubImageFolder || 'images')
+                .trim()
+                .replace(/^\/+|\/+$/g, '') || 'images';
+            state.githubImageFolder = folderName;
+
+            const badge = document.getElementById('ghFolderCountBadge');
             const apiUrl = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${folderName.split('/').map(encodeURIComponent).join('/')}?ref=${encodeURIComponent(cfg.branch)}&_t=${Date.now()}`;
+
             try {
                 const res = await fetch(apiUrl, {
-                    headers: { 'Authorization': `Bearer ${cfg.token}`, 'Accept': 'application/vnd.github+json' }
+                    headers: {
+                        'Authorization': `Bearer ${cfg.token}`,
+                        'Accept': 'application/vnd.github+json'
+                    }
                 });
+
                 if (res.status === 404) {
-                    if (!silent) showToast(`Ordner „${folderName}“ existiert noch nicht im Repo.`, 'info');
+                    if (badge) badge.textContent = `Ordner „${folderName}“ leer/fehlt`;
+                    if (!silent) showToast(`Ordner „${escapeHtml(folderName)}“ noch nicht im Repo vorhanden.`, 'info');
                     return;
                 }
                 if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -1288,30 +1532,37 @@
                 const files = await res.json();
                 if (!Array.isArray(files)) return;
 
-                const imageFiles = files.filter(f => f.type === 'file' && /\.(jpe?g|png|webp|gif)$/i.test(f.name));
-                const ghImages = imageFiles.map(f => ({
-                    id: 'gh-' + f.sha,
-                    title: f.name,
-                    url: f.download_url,
-                    fromGithubFolder: true,
-                    githubPath: f.path,
-                    githubSha: f.sha
-                }));
+                const imageExtensions = /\.(jpe?g|png|gif|webp|avif)$/i;
+                const folderImages = files
+                    .filter(f => f.type === 'file' && imageExtensions.test(f.name))
+                    .map(f => ({
+                        id: 'gh-' + f.sha,
+                        title: f.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' '),
+                        url: `https://raw.githubusercontent.com/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/${encodeURIComponent(cfg.branch)}/${encodeURIComponent(folderName)}/${encodeURIComponent(f.name)}`,
+                        fromGithubFolder: true,
+                        githubPath: f.path,
+                        githubSha: f.sha
+                    }));
 
-                const customNonGhImages = state.images.filter(img => !img.fromGithubFolder && !img.id.startsWith('def-'));
-                state.images = ghImages.length > 0 ? [...ghImages, ...customNonGhImages] : [...DEFAULT_IMAGES, ...customNonGhImages];
+                const nonFolderImages = state.images.filter(img => !img.fromGithubFolder);
+                state.images = [...folderImages, ...nonFolderImages];
+                if (state.images.length === 0) {
+                    state.images = JSON.parse(JSON.stringify(DEFAULT_IMAGES));
+                }
 
-                saveDashboardState(false);
+                currentImageIndex = Math.floor(Math.random() * state.images.length);
                 lastRenderedUrl = '';
+                saveDashboardState(false);
                 renderGallery(false);
                 renderSettingsImageList();
-                startSlideshowTimer();
 
-                const badge = document.getElementById('ghFolderCountBadge');
-                if (badge) badge.textContent = `${ghImages.length} Bilder geladen`;
-                if (!silent) showToast(`${ghImages.length} Bilder aus „${folderName}/“ geladen!`, 'success');
+                if (badge) badge.textContent = `${folderImages.length} Bild(er) in ${folderName}/`;
+                if (!silent) {
+                    showToast(`${folderImages.length} Bild(er) aus „${escapeHtml(folderName)}/“ geladen.`, 'success');
+                }
             } catch (err) {
-                if (!silent) showToast(`Ordner-Fehler: ${escapeHtml(err.message)}`, 'error');
+                console.error('GitHub Ordner-Sync Fehler:', err);
+                if (!silent) showToast(`Fehler beim Laden aus GitHub: ${escapeHtml(err.message)}`, 'error');
             }
         }
 
@@ -1321,28 +1572,46 @@
 
             const cfg = getSharedGithubConfig();
             if (!cfg) {
-                showToast('Bitte verbinde zuerst dein GitHub-Repository.', 'warning');
+                showToast('Bitte zuerst unter „GitHub Sync“ verbinden.', 'warning');
                 event.target.value = '';
                 return;
             }
 
-            const folderName = (document.getElementById('ghImageFolderInput').value.trim() || state.githubImageFolder || 'images').replace(/^\/+|\/+$/g, '');
-            const uploadLabel = document.getElementById('ghUploadLabel');
-            if (uploadLabel) uploadLabel.textContent = `Lade ${files.length} Foto(s) hoch...`;
+            const folderInput = document.getElementById('ghImageFolderInput');
+            const folderName = (folderInput ? folderInput.value : state.githubImageFolder || 'images')
+                .trim()
+                .replace(/^\/+|\/+$/g, '') || 'images';
+            state.githubImageFolder = folderName;
+
+            const labelEl = document.getElementById('ghUploadLabel');
+            if (labelEl) labelEl.textContent = `Lade ${files.length} Foto(s) hoch...`;
 
             let uploadedCount = 0;
-            for (const file of files) {
-                try {
-                    const base64Data = await new Promise((resolve, reject) => {
-                        const reader = new FileReader();
-                        reader.onload = () => resolve(String(reader.result).split(',')[1]);
-                        reader.onerror = reject;
-                        reader.readAsDataURL(file);
-                    });
+            try {
+                for (const file of files) {
+                    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+                    const repoPath = `${folderName}/${safeName}`;
+                    const apiUrl = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${repoPath.split('/').map(encodeURIComponent).join('/')}`;
 
-                    const safeName = `${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
-                    const targetPath = `${folderName}/${safeName}`;
-                    const apiUrl = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${targetPath.split('/').map(encodeURIComponent).join('/')}`;
+                    let existingSha = null;
+                    const checkRes = await fetch(`${apiUrl}?ref=${encodeURIComponent(cfg.branch)}&_t=${Date.now()}`, {
+                        headers: {
+                            'Authorization': `Bearer ${cfg.token}`,
+                            'Accept': 'application/vnd.github+json'
+                        }
+                    });
+                    if (checkRes.ok) {
+                        const checkJson = await checkRes.json();
+                        existingSha = checkJson.sha;
+                    }
+
+                    const base64Content = await fileToBase64(file);
+                    const payload = {
+                        message: `Upload ${repoPath} via HomeHub`,
+                        content: base64Content,
+                        branch: cfg.branch
+                    };
+                    if (existingSha) payload.sha = existingSha;
 
                     const putRes = await fetch(apiUrl, {
                         method: 'PUT',
@@ -1351,77 +1620,76 @@
                             'Accept': 'application/vnd.github+json',
                             'Content-Type': 'application/json'
                         },
-                        body: JSON.stringify({
-                            message: `Upload Hintergrundbild ${safeName}`,
-                            content: base64Data,
-                            branch: cfg.branch
-                        })
+                        body: JSON.stringify(payload)
                     });
-
-                    if (putRes.ok) uploadedCount++;
-                } catch (e) {
-                    console.error('Upload-Fehler:', e);
+                    if (!putRes.ok) throw new Error(`HTTP ${putRes.status}`);
+                    uploadedCount++;
                 }
-            }
 
-            if (uploadLabel) uploadLabel.textContent = 'Foto(s) direkt in GitHub-Ordner hochladen';
-            event.target.value = '';
-
-            if (uploadedCount > 0) {
-                showToast(`${uploadedCount} Bild(er) in GitHub hochgeladen!`, 'success');
+                showToast(`${uploadedCount} Foto(s) in „${escapeHtml(folderName)}/“ hochgeladen!`, 'success');
                 await syncImagesFromGithubFolder(true);
-            } else {
-                showToast('Upload fehlgeschlagen. Bitte Token-Rechte prüfen.', 'error');
+            } catch (err) {
+                console.error('Upload-Fehler:', err);
+                showToast(`Upload fehlgeschlagen: ${escapeHtml(err.message)}`, 'error');
+            } finally {
+                if (labelEl) labelEl.textContent = 'Foto(s) direkt in GitHub-Ordner hochladen';
+                event.target.value = '';
             }
         }
 
-        async function deleteImageFromGithubRepo(img) {
+        async function deleteImageFromGithubRepo(imgItem) {
             const cfg = getSharedGithubConfig();
-            if (!cfg || !img.githubPath) return false;
+            if (!cfg || !imgItem || !imgItem.fromGithubFolder) return false;
 
-            const apiUrl = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${img.githubPath.split('/').map(encodeURIComponent).join('/')}`;
-            try {
-                let sha = img.githubSha;
-                if (!sha) {
-                    const check = await fetch(`${apiUrl}?ref=${encodeURIComponent(cfg.branch)}&_t=${Date.now()}`, {
-                        headers: { 'Authorization': `Bearer ${cfg.token}`, 'Accept': 'application/vnd.github+json' }
-                    });
-                    if (check.ok) {
-                        const d = await check.json();
-                        sha = d.sha;
-                    }
-                }
-                if (!sha) return false;
+            const repoPath = imgItem.githubPath ||
+                `${(state.githubImageFolder || 'images').replace(/^\/+|\/+$/g, '')}/${decodeURIComponent(imgItem.url.split('/').pop() || '')}`;
+            const apiUrl = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${repoPath.split('/').map(encodeURIComponent).join('/')}`;
 
-                const delRes = await fetch(apiUrl, {
-                    method: 'DELETE',
+            let sha = imgItem.githubSha;
+            if (!sha) {
+                const checkRes = await fetch(`${apiUrl}?ref=${encodeURIComponent(cfg.branch)}&_t=${Date.now()}`, {
                     headers: {
                         'Authorization': `Bearer ${cfg.token}`,
-                        'Accept': 'application/vnd.github+json',
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify({
-                        message: `Bild entfernt: ${img.title}`,
-                        sha: sha,
-                        branch: cfg.branch
-                    })
+                        'Accept': 'application/vnd.github+json'
+                    }
                 });
-                return delRes.ok;
-            } catch (err) {
-                console.error('GitHub Delete Fehler:', err);
-                return false;
+                if (checkRes.status === 404) return true;
+                if (!checkRes.ok) throw new Error(`HTTP ${checkRes.status}`);
+                const checkJson = await checkRes.json();
+                sha = checkJson.sha;
             }
+
+            const delRes = await fetch(apiUrl, {
+                method: 'DELETE',
+                headers: {
+                    'Authorization': `Bearer ${cfg.token}`,
+                    'Accept': 'application/vnd.github+json',
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    message: `Delete ${repoPath} via HomeHub`,
+                    sha: sha,
+                    branch: cfg.branch
+                })
+            });
+
+            if (!delRes.ok && delRes.status !== 404) {
+                throw new Error(`HTTP ${delRes.status}`);
+            }
+            return true;
         }
 
         async function removeGalleryImage(id) {
             const target = state.images.find(img => img.id === id);
             if (!target) return;
 
-            if (target.fromGithubFolder) {
-                showToast(`Lösche „${escapeHtml(target.title)}“ aus GitHub...`, 'info');
-                const deleted = await deleteImageFromGithubRepo(target);
-                if (!deleted) {
-                    showToast('Konnte Datei nicht auf GitHub löschen (Token-Rechte prüfen).', 'error');
+            if (target.fromGithubFolder && getSharedGithubConfig()) {
+                try {
+                    await deleteImageFromGithubRepo(target);
+                    showToast(`„${escapeHtml(target.title)}“ aus GitHub-Ordner gelöscht.`, 'success');
+                } catch (err) {
+                    console.error('GitHub-Löschfehler:', err);
+                    showToast(`Konnte Datei nicht aus GitHub löschen: ${escapeHtml(err.message)}`, 'error');
                     return;
                 }
             }
@@ -1430,23 +1698,84 @@
             if (state.images.length === 0) {
                 state.images = JSON.parse(JSON.stringify(DEFAULT_IMAGES));
             }
-            if (currentImageIndex >= state.images.length) currentImageIndex = 0;
+            currentImageIndex = 0;
             lastRenderedUrl = '';
             saveDashboardState();
             renderGallery(false);
             renderSettingsImageList();
-            showToast(target.fromGithubFolder ? 'Bild dauerhaft aus GitHub gelöscht.' : 'Bild aus Diashow entfernt.', 'success');
         }
 
         // =====================================================================
-        // 8. NACHTMODUS, RUHEMODUS (BIS 7:00) & EINSTELLUNGEN MODAL
+        // 8. NACHTMODUS, RUHEMODUS (BIS EINSTELLBARE ZEIT) & EINSTELLUNGEN MODAL
         // =====================================================================
-        async function triggerSleepUntilMorning() {
-            showToast('Sende Ruhemodus-Befehl (bis 07:00 Uhr) an dein Surface...', 'info');
+        function normalizeWakeTime(timeStr) {
+            const match = /^(\d{1,2}):(\d{2})$/.exec(String(timeStr || '07:00').trim());
+            if (!match) return '07:00';
+            let h = parseInt(match[1], 10);
+            let m = parseInt(match[2], 10);
+            if (isNaN(h) || h < 0 || h > 23) h = 7;
+            if (isNaN(m) || m < 0 || m > 59) m = 0;
+            return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+        }
+
+        function setWakeTimeString(timeStr) {
+            state.wakeTime = normalizeWakeTime(timeStr);
+            saveDashboardState();
+            updateWakeTimeUI();
+        }
+
+        function stepWakeTime(deltaMinutes, deltaHours) {
+            const current = normalizeWakeTime(state.wakeTime);
+            const [hStr, mStr] = current.split(':');
+            let totalMinutes = (parseInt(hStr, 10) * 60) + parseInt(mStr, 10) + (deltaHours * 60) + deltaMinutes;
+            const dayMinutes = 24 * 60;
+            totalMinutes = ((totalMinutes % dayMinutes) + dayMinutes) % dayMinutes;
+            const nh = Math.floor(totalMinutes / 60);
+            const nm = totalMinutes % 60;
+            setWakeTimeString(`${String(nh).padStart(2, '0')}:${String(nm).padStart(2, '0')}`);
+        }
+
+        function updateWakeTimeUI() {
+            const wt = normalizeWakeTime(state.wakeTime);
+            state.wakeTime = wt;
+            const [hh, mm] = wt.split(':');
+
+            const quickLabel = document.getElementById('sleepQuickLabel');
+            const badgeText = document.getElementById('wakeTimeBadgeText');
+            const hDisp = document.getElementById('wakeHourDisplay');
+            const mDisp = document.getElementById('wakeMinuteDisplay');
+            const mhDisp = document.getElementById('wakeModalHour');
+            const mmDisp = document.getElementById('wakeModalMinute');
+
+            if (quickLabel) quickLabel.textContent = `Schlafen bis ${wt}`;
+            if (badgeText) badgeText.textContent = wt;
+            if (hDisp) hDisp.textContent = hh;
+            if (mDisp) mDisp.textContent = mm;
+            if (mhDisp) mhDisp.textContent = hh;
+            if (mmDisp) mmDisp.textContent = mm;
+        }
+
+        function openWakeTimePickerModal() {
+            updateWakeTimeUI();
+            document.getElementById('wakeTimeModal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeWakeTimePickerModal() {
+            document.getElementById('wakeTimeModal').classList.add('hidden');
+        }
+
+        async function triggerSleepUntilWakeTime() {
+            const wt = normalizeWakeTime(state.wakeTime);
+            showToast(`Sende Ruhemodus-Befehl (bis ${wt} Uhr) an dein Surface...`, 'info');
             try {
-                const res = await fetch('http://127.0.0.1:8765/sleep', { method: 'POST' });
+                const res = await fetch('http://127.0.0.1:8765/sleep', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ wakeTime: wt })
+                });
                 if (!res.ok) throw new Error(`HTTP ${res.status}`);
-                showToast('Gute Nacht! Surface geht jetzt schlafen und wacht um 07:00 Uhr auf.', 'success');
+                showToast(`Gute Nacht! Surface geht schlafen und wacht um ${wt} Uhr auf.`, 'success');
             } catch (err) {
                 showToast('Lokaler Sleep-Dienst unter Linux nicht aktiv (siehe Anleitung im Chat).', 'warning');
             }
