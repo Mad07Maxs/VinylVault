@@ -1,7 +1,5 @@
 {
   "city": "Achern",
-  "lat": 48.63115,
-  "lon": 8.07607,
   "images": [
     {
       "id": "gh-372dbe5a921171eb039547539ffa6a68ece999fd",
@@ -84,6 +82,8 @@
       "githubSha": "67a6906e9de78a5492d9b0bcf4acd700f830f16e"
     }
   ],
+  "slideshowSeconds": 15,
+  "githubImageFolder": "images",
   "apps": [
     {
       "id": "app-vinylvault",
@@ -95,9 +95,12 @@
       "featured": true
     }
   ],
-  "slideshowActive": true,
-  "slideshowSeconds": 15,
-  "githubImageFolder": "images",
   "autoNightMode": true,
-  "manualNightOverride": true
+  "manualNightOverride": true,
+  "sunriseToday": "2026-12-14T07:56",
+  "sunsetToday": "2026-12-14T16:20",
+  "wakeTime": "23:00",
+  "lat": 48.63115,
+  "lon": 8.07607,
+  "slideshowActive": true
 }
