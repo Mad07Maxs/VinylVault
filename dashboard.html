@@ -54,7 +54,6 @@
         /* Sanfter Crossfade & leichter Ken-Burns-Zoom für Vollbild-Diashow */
         .bg-slide {
             transition: opacity 1.4s ease-in-out, transform 12s ease-out;
-            will-change: opacity, transform;
         }
 
         /* Text-Schatten für perfekte Lesbarkeit auf jedem Hintergrundbild */
@@ -62,19 +61,40 @@
             text-shadow: 0 4px 24px rgba(0, 0, 0, 0.78);
         }
 
-        /* Nachtmodus: extrem dunkles Grau/Schwarz & gedimmte Helligkeit zum Schlafen */
+        /* Nachtmodus: extrem dunkles Grau/Schwarz & ZERO GPU-Filter für kühles Gerät */
         body.night-mode {
-            filter: brightness(0.05) contrast(0.92) grayscale(100);
+            background-color: #000000 !important;
+            color: #27272a !important;
         }
         body.night-mode .night-dim-media {
-            filter: brightness(0) grayscale(0);
+            display: none !important;
         }
         body.night-mode .night-surface {
-            background-color: rgba(0, 0, 0, 0.9) !important;
-            border-color: rgba(255, 255, 255, 0.06) !important;
+            background-color: #050507 !important;
+            border-color: rgba(255, 255, 255, 0.04) !important;
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
+            box-shadow: none !important;
+        }
+        body.night-mode .text-white,
+        body.night-mode .text-zinc-100,
+        body.night-mode .text-zinc-200 {
+            color: #27272a !important;
+        }
+        body.night-mode .text-zinc-300,
+        body.night-mode .text-zinc-400,
+        body.night-mode .text-amber-400,
+        body.night-mode .text-sky-300,
+        body.night-mode .text-sky-400 {
+            color: #1f1f23 !important;
+        }
+        body.night-mode .bg-amber-500 {
+            background-color: #121215 !important;
+            color: #3f3f46 !important;
+            box-shadow: none !important;
         }
         body.night-mode .text-glow {
-            text-shadow: 0 2px 12px rgba(0, 0, 0, 0.95);
+            text-shadow: none !important;
         }
 
         /* Dezente Scrollbars */
@@ -91,28 +111,26 @@
         }
     </style>
 </head>
-<body class="bg-hub-950 text-zinc-100 font-sans h-screen w-screen overflow-hidden relative select-none selection:bg-amber-500 selection:text-hub-950 transition-all duration-700">
+<body class="bg-hub-950 text-zinc-100 font-sans h-screen w-screen overflow-hidden relative select-none selection:bg-amber-500 selection:text-hub-950 transition-colors duration-700">
 
     <!-- ===================================================================== -->
-    <!-- VOLLBILD BILDER-HINTERGRUND / DIASHOW (ZWEI EBENEN FÜR CROSSFADE)    -->
+    <!-- VOLLBILD BILDER-HINTERGRUND / DIASHOW (PERFORMANCE-OPTIMIERT)          -->
     <!-- ===================================================================== -->
-    <div class="fixed inset-0 z-0 bg-hub-950 overflow-hidden night-dim-media transition-all duration-700">
-        <!-- Weichgezeichneter Hintergrund (füllt Ränder bei Hochkant-Bildern harmonisch aus) -->
+    <div class="fixed inset-0 z-0 bg-hub-950 overflow-hidden night-dim-media">
+        <!-- Vorberechneter Low-Res-Blur (0% CPU/GPU-Last statt teurem Echtzeit-blur-xl!) -->
         <img
             id="galleryBlurLayer0"
             src=""
             alt=""
             aria-hidden="true"
-            onerror="handleGalleryImageError(this)"
-            class="bg-slide absolute inset-0 w-full h-full object-cover scale-110 blur-2xl brightness-75 opacity-100"
+            class="bg-slide absolute inset-0 w-full h-full object-cover scale-110 brightness-50 opacity-100"
         >
         <img
             id="galleryBlurLayer1"
             src=""
             alt=""
             aria-hidden="true"
-            onerror="handleGalleryImageError(this)"
-            class="bg-slide absolute inset-0 w-full h-full object-cover scale-110 blur-2xl brightness-75 opacity-0"
+            class="bg-slide absolute inset-0 w-full h-full object-cover scale-110 brightness-50 opacity-0"
         >
 
         <!-- Vordergrund-Bild: vollständig sichtbar (auch im Hochformat ohne Abschneiden) -->
@@ -121,18 +139,17 @@
             src=""
             alt="Vollbild Hintergrund Ebene 1"
             onerror="handleGalleryImageError(this)"
-            class="bg-slide relative z-10 w-full h-full object-contain scale-100 opacity-100"
+            class="bg-slide relative z-10 w-full h-full object-contain opacity-100"
         >
         <img
             id="galleryBgLayer1"
             src=""
             alt="Vollbild Hintergrund Ebene 2"
             onerror="handleGalleryImageError(this)"
-            class="bg-slide absolute inset-0 z-10 w-full h-full object-contain scale-100 opacity-0"
+            class="bg-slide absolute inset-0 z-10 w-full h-full object-contain opacity-0"
         >
         <!-- Edle Vignette & Abdunkelung für maximale Lesbarkeit von Uhr & Wetter -->
         <div class="absolute inset-0 z-20 bg-gradient-to-b from-black/55 via-black/20 to-black/75 pointer-events-none"></div>
-        <div class="absolute inset-0 z-20 bg-radial from-transparent to-black/45 pointer-events-none"></div>
     </div>
 
     <!-- ===================================================================== -->
@@ -676,8 +693,13 @@
                 evaluateNightMode();
             }, 1000);
 
-            // Wetter laden
+            // Wetter laden & alle 30 Minuten automatisch aktualisieren
             fetchWeather(false);
+            setInterval(() => {
+                if (!document.body.classList.contains('night-mode')) {
+                    fetchWeather(false);
+                }
+            }, 30 * 60 * 1000);
 
             // Vollbild-Bilder, Diashow & App-Launcher rendern (Start mit Zufallsbild)
             if (state.images && state.images.length > 1) {
@@ -1146,7 +1168,32 @@
         // =====================================================================
         // 6. VOLLBILD BILDER-DIASHOW, TEMPO & GITHUB-ORDNER (INKL. LÖSCHEN)
         // =====================================================================
-        function renderGallery(immediate = false) {
+        // Erzeugt einmalig eine winzige 48x48px-Version für den unscharfen Hintergrund -> 0% Dauer-CPU-Last!
+        function createPreBlurredDataUrl(imageUrl) {
+            return new Promise((resolve) => {
+                const probe = new Image();
+                probe.crossOrigin = 'anonymous';
+                probe.onload = () => {
+                    try {
+                        const canvas = document.createElement('canvas');
+                        canvas.width = 48;
+                        canvas.height = 48;
+                        const ctx = canvas.getContext('2d');
+                        ctx.filter = 'blur(4px)';
+                        ctx.drawImage(probe, -4, -4, 56, 56);
+                        resolve(canvas.toDataURL('image/jpeg', 0.65));
+                    } catch (e) {
+                        resolve(imageUrl);
+                    }
+                };
+                probe.onerror = () => resolve(imageUrl);
+                probe.src = imageUrl;
+            });
+        }
+
+        async function renderGallery(immediate = false) {
+            if (document.body.classList.contains('night-mode')) return;
+
             if (!state.images || state.images.length === 0) {
                 state.images = JSON.parse(JSON.stringify(DEFAULT_IMAGES));
             }
@@ -1167,63 +1214,44 @@
                 const incomingBlur = activeBgLayer === 0 ? blur1 : blur0;
                 const outgoingBlur = activeBgLayer === 0 ? blur0 : blur1;
 
+                const blurredSrc = await createPreBlurredDataUrl(current.url);
+
                 incoming.dataset.fallbackApplied = 'false';
                 incoming.style.transition = 'none';
-                incoming.style.transform = 'scale(1.03)';
                 incoming.style.opacity = '0';
                 incoming.src = current.url;
 
                 if (incomingBlur) {
-                    incomingBlur.dataset.fallbackApplied = 'false';
                     incomingBlur.style.transition = 'none';
                     incomingBlur.style.opacity = '0';
-                    incomingBlur.src = current.url;
+                    incomingBlur.src = blurredSrc;
                 }
 
                 void incoming.offsetWidth;
 
-                if (immediate) {
-                    incoming.style.transition = 'opacity 0.5s ease-in-out, transform 12s ease-out';
-                    incoming.style.opacity = '1';
-                    incoming.style.transform = 'scale(1)';
-                    outgoing.style.opacity = '0';
+                const duration = immediate ? '0.45s' : '1.1s';
+                incoming.style.transition = `opacity ${duration} ease-in-out`;
+                outgoing.style.transition = `opacity ${duration} ease-in-out`;
+                incoming.style.opacity = '1';
+                outgoing.style.opacity = '0';
 
-                    if (incomingBlur && outgoingBlur) {
-                        incomingBlur.style.transition = 'opacity 0.5s ease-in-out';
-                        outgoingBlur.style.transition = 'opacity 0.5s ease-in-out';
-                        incomingBlur.style.opacity = '1';
-                        outgoingBlur.style.opacity = '0';
-                    }
-                } else {
-                    incoming.style.transition = 'opacity 1.4s ease-in-out, transform 12s ease-out';
-                    outgoing.style.transition = 'opacity 1.4s ease-in-out, transform 12s ease-out';
-                    incoming.style.opacity = '1';
-                    incoming.style.transform = 'scale(1)';
-                    outgoing.style.opacity = '0';
-
-                    if (incomingBlur && outgoingBlur) {
-                        incomingBlur.style.transition = 'opacity 1.4s ease-in-out';
-                        outgoingBlur.style.transition = 'opacity 1.4s ease-in-out';
-                        incomingBlur.style.opacity = '1';
-                        outgoingBlur.style.opacity = '0';
-                    }
+                if (incomingBlur && outgoingBlur) {
+                    incomingBlur.style.transition = `opacity ${duration} ease-in-out`;
+                    outgoingBlur.style.transition = `opacity ${duration} ease-in-out`;
+                    incomingBlur.style.opacity = '1';
+                    outgoingBlur.style.opacity = '0';
                 }
 
                 activeBgLayer = activeBgLayer === 0 ? 1 : 0;
             }
-
-            const captionEl = document.getElementById('galleryCaption');
-            const counterEl = document.getElementById('galleryCounter');
-            if (captionEl) captionEl.textContent = current ? current.title : '';
-            if (counterEl) counterEl.textContent = `${currentImageIndex + 1}/${state.images.length}`;
         }
 
         function nextImage() {
+            if (document.body.classList.contains('night-mode')) return;
             if (!state.images.length) return;
             if (state.images.length === 1) {
                 currentImageIndex = 0;
             } else {
-                // Zufälligen Index wählen, der nicht dem aktuellen Bild entspricht
                 let randomIndex = currentImageIndex;
                 while (randomIndex === currentImageIndex) {
                     randomIndex = Math.floor(Math.random() * state.images.length);
@@ -1242,8 +1270,9 @@
         function startSlideshowTimer() {
             clearInterval(slideshowInterval);
             updateSlideshowButton();
+            const isNight = document.body.classList.contains('night-mode');
             const seconds = Math.max(3, Math.min(60, parseInt(state.slideshowSeconds, 10) || 8));
-            if (state.slideshowActive && state.images.length > 1) {
+            if (!isNight && state.slideshowActive && state.images.length > 1) {
                 slideshowInterval = setInterval(nextImage, seconds * 1000);
             }
         }
@@ -1342,7 +1371,6 @@
                     startSlideshowTimer();
                     if (!silent) showToast(`${ghImages.length} Bilder aus „${escapeHtml(folder)}/“ geladen!`, 'success');
                 } else {
-                    // Falls alle GitHub-Bilder gelöscht wurden, ggf. verwaiste GitHub-Einträge bereinigen
                     const remainingNonGh = state.images.filter(img => !img.fromGithubFolder);
                     state.images = remainingNonGh.length ? remainingNonGh : JSON.parse(JSON.stringify(DEFAULT_IMAGES));
                     currentImageIndex = 0;
@@ -1433,7 +1461,6 @@
             }
         }
 
-        // Echtes Löschen einer Bilddatei im GitHub-Repository via GitHub Contents API (DELETE)
         async function deleteImageFromGithubRepo(imgObj) {
             const cfg = getSharedGithubConfig();
             if (!cfg) {
@@ -1714,7 +1741,17 @@
                 }
             }
 
+            const wasNight = document.body.classList.contains('night-mode');
             document.body.classList.toggle('night-mode', isNight);
+
+            // Bei Wechsel zwischen Tag und Nacht: Diashow stoppen bzw. wieder starten (spart massiv CPU/GPU)
+            if (wasNight !== isNight) {
+                startSlideshowTimer();
+                if (!isNight) {
+                    lastRenderedUrl = '';
+                    renderGallery(true);
+                }
+            }
             updateNightModeUI(isNight);
         }
 
