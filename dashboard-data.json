@@ -93,15 +93,6 @@
       "icon": "disc-3",
       "description": "Schallplatten-Sammlung, CCD-Scanner & Meistgehört-Leaderboard.",
       "featured": true
-    },
-    {
-      "id": "app-calendar",
-      "name": "Google Kalender",
-      "url": "https://calendar.google.com",
-      "category": "Alltag",
-      "icon": "sticky-note",
-      "description": "Termine, Ereignisse & Wochenplanung im Blick.",
-      "featured": false
     }
   ],
   "slideshowActive": true,
